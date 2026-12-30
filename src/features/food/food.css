@@ -4,5 +4,5 @@
 .tray:has(.food) { gap: 2px; padding: 6px; }
 @media (min-width: 700px) and (min-height: 600px) { .btn.food { width: 88px; font-size: 17px; min-height: 80px; } .btn.food canvas { width: 54px !important; height: 54px !important; } }
 @media (max-height: 480px) { .btn.food { min-height: 54px; } .btn.food canvas { width: 34px !important; height: 34px !important; } }
-.tasted { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 8px; } .tasted li { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; align-items: center; gap: 0; padding: 8px 4px 6px; border-radius: 18px; background: #fffdf6; border: 2px solid var(--line); font-size: 15px; } .tasted span { grid-column: 1 / -1; }
+.tasted { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; } .tasted li { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; align-items: center; gap: 0; padding: 8px 4px 6px; border-radius: 18px; background: #fffdf6; border: 2px solid var(--line); font-size: 15px; } .tasted span { grid-column: 1 / -1; }
 .tasted .yet { background: transparent; border-style: dashed; color: var(--soft); } .tasted .yet b { grid-column: 1 / -1; height: 44px; font-size: 30px; font-weight: 400; line-height: 44px; }

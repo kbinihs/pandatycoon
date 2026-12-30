@@ -1,9 +1,10 @@
 // feed.ts — 먹이를 건네고, 대답(먹는다·고개 돌린다·놓친다·배부르다)에 맞는 장면을 이어 준다.
 import { bus, defineSlice, FAMILY, FEED, FOODS, game, josa, pick, PRIO, ui, type Actor, type FoodId, type PandaId, type Script, type Spot, type Taste, type World } from '../../kit';
 import { foodIcon, hold, type Held } from './art';
-import { Dropped, frontLine, inView, toss } from './drop';
+import { Dropped, toss } from './drop';
 import { fumble, glide, heldSize, sfx, sniff, STYLE, type Meal } from './eat';
 import { Nursery } from './nurse';
+import { frontLine, inView, makeWay, stepAside } from './place';
 import { answer, eat, isFull, type Tummy } from './rules';
 
 export const save = defineSlice('food', { initial: () => ({ tummy: {} as Partial<Record<PandaId, Tummy>>, /** 먹어 본 것과 횟수 */ tried: {} as Partial<Record<PandaId, Partial<Record<FoodId, number>>>> }) });
@@ -44,11 +45,6 @@ export class Feeder {
     const w = this.w, line = frontLine(w), lies = a.panda.can('eat-belly') && a.role === 'dad', head = 305 * a.panda.scale * a.k, feet = 190 * a.panda.scale * a.k, x = lies ? inView(w, a.x, a.dir < 0 ? head : feet, a.dir < 0 ? feet : head) : inView(w, a.x, a.width / 2), hid = w.others(a).some((o) => o.y > a.y && o.y - a.y < 130 && Math.abs(o.x - a.x) < (o.width + a.width) * 0.3), y = hid ? line : Math.min(a.y, line);
     return Math.hypot(x - a.x, y - a.y) < 16 ? null : { x, y };
   }
-  /** 누워 먹을 자리를 내준다. 옆에 있던 판다는 뒤로 가서 구경한다 */
-  private clear(a: Actor) {
-    const x0 = a.x - (a.dir < 0 ? 200 : 140), x1 = a.x + (a.dir < 0 ? 140 : 200);
-    for (const o of this.w.others(a)) if (o.y > a.y - 60 && o.x > x0 - o.width * 0.4 && o.x < x1 + o.width * 0.4 && o.brain.free(PRIO.asked)) void o.brain.perform('watch', function* (q) { if (q.asleep) return; const s = q.x < a.x ? -1 : 1; yield* q.walkTo(a.x + s * Math.max(60, Math.abs(q.x - a.x) * 0.8), a.y - 84, { run: 0.3 }); yield* q.pose('sit', { sec: 0.4 }); q.express('curious', 2); for (let i = 0; i < 5; i++) { q.lookAt(a.head.x, a.head.y, 1.5); yield* q.wait(1.2); } }, PRIO.social);
-  }
   private *meal(a: Actor, f: FoodId, from: Spot): Script {
     const w = this.w; if (a.asleep) { a.panda.react('mumble'); yield* a.wait(0.5); a.say(foodIcon(f), 1.6); a.express('sleepy', 0.9); yield* a.pose('sit', { sec: 0.6 }); a.panda.perk(); a.express('surprised', 0.8); yield* a.wait(0.4); }
     a.hush(); const say = this.ask(a, f), m = hold(f), size = heldSize(a);
@@ -71,7 +67,7 @@ export class Feeder {
     if (say === 'drop') { yield* this.slip(a, m); return; } if (say === 'refuse') { yield* this.nope(a, m); return; }
     if (taste === 0) { a.express('curious', 1.2); m.bite = 0.4; yield* a.pose(a.id === 'gom' ? 'sit' : 'eat-one', { sec: 0.35 }); a.panda.lookAt(-1, 0, 0.6); yield* a.wait(0.6); a.panda.lookAt(1, 0, 0.6); yield* a.wait(0.6); } // 누가 보나 두리번
     const q: Meal = { a, w, m, taste, bitten: false, savor: () => { if (taste === 2) { a.express('bliss', 2.2); const h = a.head; w.fx.burst('star', h.x, h.y - h.r * 0.5, { n: 5, k: 0.75, spread: h.r * 2.4, rise: 50, stagger: 0.05 }); sfx('found', a); } else if (taste === 1) a.express('happy', 1); else a.express('composed', 1.4); } };
-    if (a.role === 'dad') this.clear(a); let over = false; try { yield* STYLE[a.id](q); over = true; } finally { if (q.bitten) { this.finish(a, m.food, taste); if (!over) a.panda.held = null; } }
+    if (a.role === 'dad') stepAside(w, a, a.x - (a.dir < 0 ? 200 : 140), a.x + (a.dir < 0 ? 140 : 200)); let over = false; try { yield* STYLE[a.id](q); over = true; } finally { if (q.bitten) { this.finish(a, m.food, taste); if (!over) a.panda.held = null; } }
     yield* a.pose('sit', { sec: 0.4 }); yield* this.thanks(a, taste);
   }
   /** 다 먹고 나서: 좋아하는 만큼 다르게 */
@@ -104,5 +100,5 @@ export class Feeder {
     }, PRIO.asked);
   }
   /** 먹이 바구니를 열었다: 다들 쳐다보고, 쟁반에 가린 판다는 뒤로 물러앉는다 */
-  open() { requestAnimationFrame(() => { const w = this.w, line = frontLine(w); for (const a of w.actors) { if (!a.around || a.asleep) continue; a.panda.perk(); a.panda.lookAt((w.camera.x - a.x) / 400, 0.8, 1.6); a.express(a.temper.hungry > 0.6 ? 'cheery' : 'curious', 1.8); if (a.y > line + 4 && a.brain.free(PRIO.asked)) void a.brain.perform('makeway', function* (q) { yield* q.wait(0.3); yield* q.walkTo(q.x, line - 4); yield* q.pose('sit', { sec: 0.4 }); q.panda.lookAt(0, 0.3, 3); yield* q.wait(3); }, PRIO.social); } }); }
+  open() { for (const a of this.w.actors) if (a.around && !a.asleep) a.express(a.temper.hungry > 0.6 ? 'cheery' : 'curious', 1.8); makeWay(this.w); }
 }

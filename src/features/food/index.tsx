@@ -1,13 +1,12 @@
 // 밥 — 먹이를 고르고 판다를 누르거나, 바구니에서 끌어다 준다.
 import { useRef, useState } from 'preact/hooks';
-import { Button, FOODS, Icon, PandaFace, registerFeature, tapSound, Tray, ui, useGame, type Actor, type FoodId, type NotePage, type PandaId, type World } from '../../kit';
+import { Button, FOODS, Icon, PandaFace, registerFeature, tapSound, Tray, ui, useGame, type FoodId, type NotePage, type PandaId } from '../../kit';
 import { foodIcon } from './art';
 import { Feeder, tasteOf, tried } from './feed';
+import { near } from './place';
 import './food.css';
 
 let feeder: Feeder | null = null, picked: FoodId = 'bamboo', hinted = false;
-/** 손끝 가까이에 있는 판다. 조금 빗나가도 알아준다 */
-function near(w: World, x: number, y: number): Actor | null { const hit = w.actorAt(x, y)?.actor; if (hit) return hit; const d = (a: Actor) => Math.hypot(a.head.x - x, a.head.y - y); return w.actors.filter((a) => !a.hidden && !a.carrier && d(a) < a.head.r * 1.5).sort((a, b) => d(a) - d(b))[0] ?? null; }
 
 function Basket() {
   const [now, setNow] = useState(picked), [drag, setDrag] = useState<FoodId | null>(null), ghost = useRef<HTMLDivElement>(null), at = useRef({ x0: 0, y0: 0, on: false, id: -1 });

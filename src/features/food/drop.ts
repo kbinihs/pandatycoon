@@ -2,11 +2,6 @@
 import { clamp, FEED, GROUND, puff, rand, smooth, type Ctx, type Entity, type FoodId, type PandaId, type Spot, type World } from '../../kit';
 import { drawFood } from './art';
 
-/** 쟁반에 가리지 않는 가장 앞줄(마을 y) */
-export function frontLine(w: World) { const top = document.querySelector('.bottom-bar')?.getBoundingClientRect().top ?? w.camera.h * 0.8; return clamp(w.camera.toWorld(0, top).y - 12, GROUND.y0 + 30, GROUND.y1); }
-/** 화면 안으로. l, r은 몸이 왼쪽·오른쪽으로 뻗은 길이 */
-export function inView(w: World, x: number, l: number, r = l) { const c = w.camera, lo = c.x - c.viewW / 2 + l + 6, hi = c.x + c.viewW / 2 - r - 6; return clamp(lo > hi ? (lo + hi) / 2 : clamp(x, lo, hi), GROUND.x0, GROUND.x1); }
-
 export interface Toss { done: boolean }
 /** 포물선으로 던진다. to는 움직이는 목표여도 된다. k는 닿을 때의 크기 */
 export function toss(w: World, food: FoodId, from: Spot, to: () => Spot, k: number, sec = FEED.toss, high = 70): Toss {

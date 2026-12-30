@@ -84,7 +84,7 @@ export const FOODS: { id: FoodId; label: string }[] = [
   { id: 'bamboo', label: '대나무' }, { id: 'shoot', label: '죽순' }, { id: 'carrot', label: '당근' }, { id: 'apple', label: '사과' }, { id: 'bread', label: '판다빵' }, { id: 'milk', label: '우유' },
 ];
 export const FEED = {
-  /** 배가 부르기까지 먹는 수 = base + 먹성 × more */ base: 2, more: 3, /** 하나가 소화되는 시간(초) */ digest: 50, /** 아주 좋아하는 것은 배가 불러도 이만큼 더 */ sweet: 1,
+  /** 배가 부르기까지 먹는 수 = base + 먹성 × more */ base: 2, more: 3, /** 하나가 소화되는 시간(초) */ digest: 80, /** 아주 좋아하는 것은 배가 불러도 이만큼 더 */ sweet: 1,
   /** 시큰둥한 먹이를 그래도 받아 먹는 비율 */ sneaky: 0.3, /** 돌려준 먹이를 다른 판다가 와서 먹기까지(초) */ leftover: 1.6, /** 땅에 놓인 먹이의 최대 수 */ ground: 3,
   /** 먹이가 날아가는 시간(초) */ toss: 0.55, /** 땅에 놓인 먹이를 알아채는 거리(마을 단위) */ smell: 620,
 };

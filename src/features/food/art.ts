@@ -39,7 +39,7 @@ const LOOK: Record<FoodId, Look> = {
   } },
 };
 for (const f of Object.keys(LOOK) as FoodId[]) { // 100×100 상자 안에 꽉 차게
-  const L = LOOK[f], k = f === 'bamboo' ? 0.82 : f === 'milk' ? 1.05 : f === 'carrot' ? 1.2 : f === 'shoot' ? 1.16 : 1.36, a = { bamboo: 0.62, shoot: 0.16, carrot: 2.5, apple: 0, bread: 0, milk: 0.3 }[f];
+  const L = LOOK[f], k = f === 'bamboo' ? 0.75 : f === 'milk' ? 1.05 : f === 'carrot' ? 1.2 : f === 'shoot' ? 1.16 : 1.36, a = { bamboo: 0.62, shoot: 0.16, carrot: 2.5, apple: 0, bread: 0, milk: 0.3 }[f];
   defineProp(foodIcon(f), (g) => { g.save(); g.translate(50, 52); g.rotate(a); g.scale(k, k); L.draw(g, 0); g.restore(); });
   defineProp('crumb-' + f, (g) => { brush(g, 'crumb-' + f, () => ellipse(50, 50, 7, 5.4, 0.4, 14), L.crumb, { line: 0.2 }); });
 }
