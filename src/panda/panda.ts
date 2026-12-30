@@ -3,7 +3,7 @@ import { clamp, rng, smooth, type Ctx } from './paint';
 import { Parts, shadow, type Drawable } from './parts';
 import { Spring } from './spring';
 import { EXPR, EXPR_KEYS, type Expr, type ExprName } from './expressions';
-import { blend, mirror, type Frame, type Place } from './frame';
+import { blend, freeze, mirror, swapSides, type Frame } from './frame';
 import { getPose, allPoses, type PoseDef, type PoseId, type PoseKit } from './pose';
 import { drawHead } from './head';
 import { getReaction, type Act, type BodyMove } from './reactions';
@@ -83,7 +83,7 @@ export class Panda {
     const def = getPose(this.guest ?? this.home)!; if (def === this.now && (def.view === 'front' || this.dir === this.nowDir)) return;
     if (!this.warmed.has(def.id)) { this.want = def.id; return; }
     this.want = null;
-    this.from = this.w < 1 && this.last ? { snap: structuredFrame(this.last) } : { def: this.now, dir: this.nowDir };
+    this.from = this.w < 1 && this.last ? { snap: freeze(this.last) } : { def: this.now, dir: this.nowDir };
     this.now = def; this.nowDir = this.dir; this.w = 0; this.dur = max(0.12, sec); this.S.jelly.d -= 0.35;
   }
 
@@ -180,7 +180,12 @@ export class Panda {
   /** 이번 순간의 배치. 전환 중이면 두 포즈를 섞은 결과 */
   compose(): Frame {
     const kit = this.kit(); let f = this.frameOf(this.now, this.nowDir, kit);
-    if (this.from && this.w < 1) f = blend('snap' in this.from ? this.from.snap : this.frameOf(this.from.def, this.from.dir, kit), f, this.w);
+    const o = this.from;
+    if (o && this.w < 1) { // 옆모습(오른쪽) ↔ 정면은 왼쪽·오른쪽 이름을 맞춰 준다
+      const right = this.now.view === 'side' && this.nowDir > 0; if (right && ('snap' in o || o.def.view === 'front')) swapSides(f);
+      let g = 'snap' in o ? o.snap : this.frameOf(o.def, o.dir, kit); if (!('snap' in o) && o.def.view === 'side' && o.dir > 0 && this.now.view === 'front') g = swapSides(g);
+      f = blend(g, f, this.w);
+    }
     const h = f.places.find((p) => p.slot === 'head'); if (h) { h.x += this.S.hx.v; h.y += this.S.hy.v; }
     return (this.last = f);
   }
@@ -226,4 +231,3 @@ export class Panda {
     return Math.abs(x) > this.parts.m.bodyW * this.scale * 0.72 || y < -this.parts.m.bodyH * this.scale * 0.66 ? 'back' : 'belly';
   }
 }
-const structuredFrame = (f: Frame): Frame => ({ shade: [...f.shade], places: f.places.map((p): Place => ({ ...p, head: p.head && { ...p.head, jaw: { ...p.head.jaw } } })) });
