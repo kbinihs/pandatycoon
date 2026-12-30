@@ -6,7 +6,7 @@ import type { Bite, Mode } from './crush';
 export type Part = 'bite' | 'chew' | 'swallow';
 export const BAMBOO = [{ id: 1, label: '대나무 1', note: '단단하고 낮게' }, { id: 2, label: '대나무 2', note: '아삭하고 밝게' }, { id: 3, label: '대나무 3', note: '부드럽고 조용하게' }] as const;
 export type BambooId = (typeof BAMBOO)[number]['id'];
-export const BAMBOO_FIRST: BambooId = 1;
+export const BAMBOO_FIRST: BambooId = 3;
 interface Sounds { bite: Bite; chew: Bite; swallow: Bite; /** 판다 목소리 높이를 따르는 정도. 먹이 소리는 조금, 목에서 나는 소리는 많이 */ voice: number }
 
 const GULP: Bite = { d: 0.26, g: 0.3, soft: 2600, a: 0.006, slip: [{ t: 0.005, d: 0.08, g: 0.7, f: 420, to: 290, breath: 0.12 }, { t: 0.1, d: 0.13, g: 1, f: 330, to: 640, breath: 0.12 }] };
