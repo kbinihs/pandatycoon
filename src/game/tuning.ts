@@ -79,6 +79,21 @@ export const PACE = {
 
 // ---------- 밥·돌봄·수첩 ----------
 // (밥 주기, 건강 살피기, 수첩의 조정값은 이 줄 아래에)
+/** 먹이 바구니에 놓이는 순서 */
+export const FOODS: { id: FoodId; label: string }[] = [
+  { id: 'bamboo', label: '대나무' }, { id: 'shoot', label: '죽순' }, { id: 'carrot', label: '당근' }, { id: 'apple', label: '사과' }, { id: 'bread', label: '판다빵' }, { id: 'milk', label: '우유' },
+];
+export const FEED = {
+  /** 배가 부르기까지 먹는 수 = base + 먹성 × more */ base: 2, more: 3, /** 하나가 소화되는 시간(초) */ digest: 50, /** 아주 좋아하는 것은 배가 불러도 이만큼 더 */ sweet: 1,
+  /** 시큰둥한 먹이를 그래도 받아 먹는 비율 */ sneaky: 0.3, /** 돌려준 먹이를 다른 판다가 와서 먹기까지(초) */ leftover: 1.6, /** 땅에 놓인 먹이의 최대 수 */ ground: 3,
+  /** 먹이가 날아가는 시간(초) */ toss: 0.55, /** 땅에 놓인 먹이를 알아채는 거리(마을 단위) */ smell: 620,
+};
+export const CARE = {
+  /** 한 번에 있을 수 있는 응가 수 */ poops: 2, /** 첫 응가까지, 그다음 응가까지(초) */ firstPoop: 45, poopEvery: 100, /** 낙엽 한 번에 */ leaves: 1,
+  /** 빗질: 다 보송해지는 빗질 수, 한 번으로 치는 문지른 거리(px) */ combs: 5, combPx: 130, /** 보송보송함이 이어지는 시간(초), 부푸는 정도 */ fluffy: 70, puff: 0.07,
+  /** 1분에 뛰는 수: 갓난아기, 아기, 어른 */ beats: [150, 120, 72] as [number, number, number], /** 들어 보는 박자 수 */ listen: 6,
+  /** 누룽지가 빗자루를 붙잡는 비율 */ grab: 0.45, /** 몸무게 기록을 남기는 수 */ keep: 40,
+};
 
 // ---------- 놀이·꾸미기 ----------
 // (놀이, 가게, 놓는 물건의 조정값은 이 줄 아래에)
