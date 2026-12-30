@@ -22,7 +22,7 @@ function lineup(w: World, nursing: boolean, cx: number) {
   return new Map([...spots].map(([b, s]) => [b.id, s]));
 }
 export function greet(w: World): Promise<void> {
-  const nursing = w.actors.some((a) => a.newborn), at = nursing ? SPOTS.nest.x - 105 : SPOTS.gather.x; w.camera.panTo(at, true); scatter(w);
+  const day = game.day, nursing = w.actors.some((a) => a.newborn), at = nursing ? SPOTS.nest.x - 105 : SPOTS.gather.x; w.camera.panTo(at, true); scatter(w);
   const place = lineup(w, nursing, at);
   const arrive = (a: Actor, i: number) => function* (): Script {
     const { x: tx, y } = place.get(a.id) ?? { x: at, y: 740 }, shy = a.temper.bold < 0.2;
@@ -35,5 +35,5 @@ export function greet(w: World): Promise<void> {
     yield* a.pose('sit', { sec: 0.4 }); a.express('cheery', 2); yield* a.wait(rand(1.5, 5));
   };
   const order = w.actors.filter((a) => !a.newborn).sort((p, q) => q.temper.social + q.temper.bold - p.temper.social - p.temper.bold);
-  return Promise.all(order.map((a, i) => a.brain.perform('greet', arrive(a, i), PRIO.social))).then(() => { bus.emit('greeted', {}); });
+  return Promise.all(order.map((a, i) => a.brain.perform('greet', arrive(a, i), PRIO.social))).then(() => { bus.emit('greeted', { day }); });
 }

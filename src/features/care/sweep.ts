@@ -6,7 +6,7 @@ import { drawBroom, drawPile, drawPoop } from './art';
 const broomArt = { draw: (g: Ctx) => drawBroom(g) };
 /** 치울 것 하나 */
 class Mess implements Entity {
-  gone = false; r = 44; t = 0; /** 쓸리는 중이면 0~1 */ swept = -1; private dir = Math.random() < 0.5 ? -1 : 1;
+  readonly kind = 'mess'; gone = false; r = 44; t = 0; /** 쓸리는 중이면 0~1 */ swept = -1; private dir = Math.random() < 0.5 ? -1 : 1;
   constructor(readonly what: 'poop' | 'leaves', public x: number, public y: number, private onTap: (m: Mess) => void) {}
   tap() { this.onTap(this); return true; }
   update(dt: number) { this.t += dt; if (this.swept >= 0) { this.swept += dt / 1.05; if (this.swept >= 1) this.gone = true; } }
@@ -17,15 +17,20 @@ class Mess implements Entity {
   }
 }
 export class Sweeping {
-  list: Mess[] = []; private poopT: number = CARE.firstPoop; private pileT = 0; /** 빗자루를 들고 있는지 */ holding = false; private tug: Actor | null = null;
-  constructor(private w: World) { w.onTick((dt) => this.tick(dt)); }
+  list: Mess[] = []; private poopT: number = CARE.firstPoop; private pileT = 0; /** 빗자루를 들고 있는지 */ holding = false; private tug: Actor | null = null; /** 오늘 할 일에 청소가 있다. 아이가 놀 차례가 되면 곧바로 하나 놓는다 */ private need = false;
+  constructor(private w: World) { w.onTick((dt) => this.tick(dt)); bus.on('dayTasks', (e) => { this.need = e.tasks.includes('clean'); }); bus.on('cleaned', () => { this.need = false; }); }
+  /** 아이가 지금 누를 수 있는 것: 화면 안쪽에 있고 판다에게 가리지 않았다 */
+  private open(m: Mess) { return m.swept < 0 && this.w.camera.sees(m.x, 44) && !this.w.actorAt(m.x, m.y - 14); }
   private tick(dt: number) {
     this.list = this.list.filter((m) => !m.gone); if (this.w.busy) return;
+    if (this.need && !ui.quiet && !this.w.actors.some((a) => a.brain.doing === 'greet')) { this.need = false; if (!this.list.some((m) => this.open(m))) { const s = this.clear(); this.add('poop', s.x, s.y); bus.emit('sfx', { name: 'pop' }); this.poopT = Math.max(this.poopT, CARE.firstPoop); } }
     if ((this.poopT -= dt) <= 0) { this.poopT = CARE.poopEvery * rand(0.8, 1.3); if (this.list.filter((m) => m.what === 'poop').length < CARE.poops) this.poop(); }
-    if (this.holding && !this.list.some((m) => m.swept < 0 && this.w.camera.sees(m.x, 20)) && (this.pileT -= dt) <= 0) { this.pileT = 7; this.pile(); }
+    if (this.holding && !this.list.some((m) => m.swept >= 0 || this.open(m)) && (this.pileT -= dt) <= 0) { this.pileT = 7; this.pile(); }
   }
   private add(what: Mess['what'], x: number, y: number) { const m = new Mess(what, x, y, (q) => this.sweep(q)); this.list.push(m); this.w.entities.push(m); return m; }
-  private pile() { const w = this.w; let best = { x: w.camera.x, y: 660 }, top = -1e9; for (let i = 0; i < 12; i++) { const s = { x: inView(w, w.camera.x + rand(-0.5, 0.5) * w.camera.viewW, 60), y: rand(610, frontLine(w)) }, d = Math.min(...w.actors.map((a) => Math.hypot(a.x - s.x, (a.y - s.y) * 1.5)), 260); if (d > top) { top = d; best = s; } } this.add('leaves', best.x, best.y); w.fx.burst('petal', best.x, best.y - 60, { n: 4, k: 0.7, spread: 50, rise: -20, gravity: 40, life: 1 }); }
+  /** 판다와 떨어져 있고 화면에 보이는 빈 땅 */
+  private clear() { const w = this.w; let best = { x: w.camera.x, y: 660 }, top = -1e9; for (let i = 0; i < 12; i++) { const s = { x: inView(w, w.camera.x + rand(-0.5, 0.5) * w.camera.viewW, 60), y: rand(610, frontLine(w)) }, d = Math.min(...w.actors.map((a) => Math.hypot(a.x - s.x, (a.y - s.y) * 1.5)), 260); if (d > top) { top = d; best = s; } } return best; }
+  private pile() { const w = this.w, best = this.clear(); this.add('leaves', best.x, best.y); w.fx.burst('petal', best.x, best.y - 60, { n: 4, k: 0.7, spread: 50, rise: -20, gravity: 40, life: 1 }); }
   /** 끙… 뿅! 하고는 시원한 얼굴 */
   poop() {
     const w = this.w, list = w.actors.filter((a) => a.around && !a.asleep && !a.attending && a.brain.free(PRIO.social) && !a.panda.babies.length && w.camera.sees(a.x, 40)), a = pick(list); if (!a) { this.poopT = 6; return; } const self = this, line = frontLine(w);

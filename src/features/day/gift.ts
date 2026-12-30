@@ -6,10 +6,15 @@ const K = 1.18, FALL = 1.15;
 export class Gift implements Entity {
   x: number; y = 752; r = 74; gone = false; opened = false; /** 연 뒤 흐른 시간 */ t = 0; private age = 0; private nudge = 0; private bounced = 0; private popped = false; private paid = false;
   constructor(private w: World, private on: { pay(): void; cheer(): void }) {
-    this.x = clamp(w.camera.x, GROUND.x0 + 120, GROUND.x1 - 120); w.entities.push(this); live.gift = { x: this.x, y: this.y, open: false, landed: false }; changed();
+    this.x = this.land(); w.entities.push(this); live.gift = { x: this.x, y: this.y, open: false, landed: false }; changed();
     w.actors.filter((a) => a.around && !a.asleep).sort((a, b) => b.temper.bold - a.temper.bold).forEach((a, i) => void a.brain.perform('giftcome', this.come(a, i), PRIO.social));
   }
   private spot(a: Actor) { const big = a.age >= 2.2, side = a.role === 'mom' ? -1 : a.role === 'dad' ? 1 : a.id === 'first' ? -1 : a.id === 'hu' ? 1 : -1; return big ? { x: this.x + side * 122, y: 664 } : a.id === 'gom' ? { x: this.x - 232, y: 742 } : { x: this.x + side * 128, y: 772 }; }
+  /** 떨어질 자리: 화면 안에서, 아이가 시킨 일을 하느라 비켜 주지 못하는 판다에게 가리지 않는 곳 */
+  private land(): number {
+    const { w } = this, c = w.camera, half = Math.max(0, c.viewW / 2 - 90), busy = w.actors.filter((a) => a.brain.prio >= PRIO.asked && a.y > 700); let best = c.x, top = -1e9;
+    for (let d = -half; d <= half; d += 24) { const x = clamp(c.x + d, GROUND.x0 + 120, GROUND.x1 - 120), score = -Math.abs(x - c.x) * 0.3 - busy.reduce((s, a) => s + Math.max(0, a.width / 2 + 60 - Math.abs(a.x - x)), 0); if (score > top) { top = score; best = x; } } return busy.length ? best : clamp(c.x, GROUND.x0 + 120, GROUND.x1 - 120);
+  }
   /** 무엇일까? 가까이 와서 들여다본다 */
   private *come(a: Actor, i: number): Script {
     a.lookAt(this.x, 300, 1.4); a.panda.perk(); a.express('surprised', 1); yield* a.wait(0.7 + i * 0.25); const s = this.spot(a); yield* a.walkTo(s.x, s.y, { run: 0.2 + a.temper.active * 0.6 }); yield* a.pose('sit', { sec: 0.45 }); let t = 0, next = 1 + Math.random() * 2;

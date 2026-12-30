@@ -7,7 +7,7 @@ import { drawCombTool } from './art';
 interface Coat { n: number; /** 보송함이 남은 시간 */ left: number; k: number; spark: number; /** 원래 몸집 */ body: { p: Panda; scale: number } | null }
 export class Combing {
   private coats = new Map<PandaId, Coat>(); private a: Actor | null = null; private lx = 0; private ly = 0; private px = 0; private at: { x: number; y: number; t: number; swing: number } | null = null; private rub = false; private told = false;
-  constructor(private w: World) { w.onTick((dt) => this.tick(dt)); w.onDraw('over', (g) => this.draw(g)); }
+  constructor(private w: World) { bus.on('dayStarted', () => { for (const c of this.coats.values()) c.n = c.left = 0; }); /* 새 아침이면 다시 빗을 수 있다 */ w.onTick((dt) => this.tick(dt)); w.onDraw('over', (g) => this.draw(g)); }
   private coat(a: Actor) { let c = this.coats.get(a.id); if (!c) this.coats.set(a.id, (c = { n: 0, left: 0, k: 0, spark: 0, body: null })); return c; }
   down(a: Actor, t: Touch) { this.a = a; this.lx = t.sx; this.ly = t.sy; this.px = 0; this.rub = false; a.panda.perk(); if (!a.asleep) { a.attend(2.2); a.lookAt(t.x, t.y, 1); } this.at = { x: t.x, y: t.y, t: 0.7, swing: 0 }; }
   move(t: Touch) {

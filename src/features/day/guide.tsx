@@ -21,7 +21,8 @@ export function aim(task: TaskId): Aim | null {
   if (tool && ui.tool !== tool.id) { const b = toolButton(task); return b ? middle(b) : null; }
   const inTray = tool && trayButton(task); if (inTray && inTray.getAttribute('aria-pressed') !== 'true' && !inTray.classList.contains('on')) return middle(inTray);
   if (task === 'hug') { const b = document.querySelector('.btn.hug'); if (b) return middle(b); }
-  const a = pandaFor(task, w); if (!a) return null; const h = a.head, p = w.camera.toScreen(h.x, h.y + h.r * (task === 'pet' ? -0.25 : 0.35)); return { ...p, how: task === 'pet' || task === 'brush' || task === 'twins' ? 'rub' : 'tap' };
+  if (task === 'clean') { const m = w.entities.filter((e) => e.kind === 'mess' && !e.gone && w.camera.sees(e.x, 44) && !w.actorAt(e.x, e.y - 14))[0]; if (!m) return null; const p = w.camera.toScreen(m.x, m.y - 18); return { ...p, how: 'tap' }; }
+  const a = pandaFor(task, w); if (!a) return null; const h = a.head, p = w.camera.toScreen(h.x, h.y + h.r * (task === 'pet' ? -0.7 : 0.35)); return { ...p, how: task === 'pet' || task === 'brush' || task === 'twins' ? 'rub' : 'tap' };
 }
 function Hand({ task }: { task: TaskId }) {
   const ref = useRef<HTMLDivElement>(null);

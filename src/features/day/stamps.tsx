@@ -17,7 +17,7 @@ export function Stamps({ flow }: { flow: Flow }) { useGame(); const l = useLive(
 
 /** 선물 상자 아래의 버튼, 위로 날아가는 잎 */
 export function GiftLayer({ flow }: { flow: Flow }) {
-  const l = useLive(), g = l.gift; return <>{g && g.landed && !g.open && <Follow key="gift" at={() => live.gift && { x: live.gift.x, y: live.gift.y }} dy={76} floor={118}><Button class="day-openit" onTap={() => flow.openGift()}><Icon id="day-gift" size={42} />열어 보기</Button></Follow>}{l.fly && <Leaves key={l.fly.key} x={l.fly.x} y={l.fly.y} />}</>;
+  const l = useLive(), g = l.gift; return <>{g && g.landed && !g.open && <Follow key="gift" at={() => { const c = ui.world.camera; return live.gift && { x: live.gift.x, y: Math.min(live.gift.y + 76 / c.zoom, c.toWorld(0, c.h - c.bar - 10).y) }; }} floor={60}><Button class="day-openit" onTap={() => flow.openGift()}><Icon id="day-gift" size={42} />열어 보기</Button></Follow>}{l.fly && <Leaves key={l.fly.key} x={l.fly.x} y={l.fly.y} />}</>;
 }
 function Leaves({ x, y }: { x: number; y: number }) {
   const ref = useRef<HTMLDivElement>(null);

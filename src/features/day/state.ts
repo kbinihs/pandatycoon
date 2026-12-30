@@ -13,6 +13,7 @@ export interface DayState {
   /** 아직 열지 않은 선물. 다음 날이 되어도 사라지지 않는다 */ gifts: number;
   /** 아직 보여 주지 않은 새로운 일 */ pending: MilestoneId[];
   deeds: Deed[]; news: MilestoneId[]; photo: string; diary: DiaryEntry[];
+  /** 밤의 일기 장면까지 본 날. 일기를 펴기 전에 앱을 닫았으면 다시 열 때 이어서 보여 준다 */ read?: number;
 }
 export const emptyDay = (): DayState => ({ day: 0, date: '', tasks: [], done: [], phase: 'care', taps: 0, gifts: 0, pending: [], deeds: [], news: [], photo: '', diary: [] });
 

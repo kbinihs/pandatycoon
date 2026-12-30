@@ -25,7 +25,7 @@ export interface GameEvents {
   dayEnded: { day: number };
   milestone: Milestone;
   /** 판다들이 반기기를 마치고 놀 준비가 됐다 */
-  greeted: Record<string, never>;
+  greeted: { day: number };
   /** 소리 내 달라는 부탁. 소리 기능이 듣는다. 예: tap, heart, purr, pop, hug, step */
   sfx: { name: string; panda?: PandaId };
 }

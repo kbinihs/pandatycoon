@@ -6,7 +6,7 @@ import { emptyDay } from './state';
 
 declare module '../../game/events' {
   interface GameEvents {
-    /** 오늘의 돌봄이 정해졌다. 예: clean 이 있으면 돌봄 기능이 응가를 꼭 하나 둔다 */
+    /** 오늘의 돌봄이 정해졌다. 같은 날 다시 열면 아직 남은 것만. 예: clean 이 있으면 돌봄 기능이 응가를 꼭 하나 둔다 */
     dayTasks: { day: number; tasks: string[] };
   }
 }
