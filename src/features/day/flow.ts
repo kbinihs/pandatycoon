@@ -1,6 +1,6 @@
 // flow.ts — 하루가 흘러가는 순서: 반기기 → 축하 → 도장 넷 → 선물 → 해질녘 → 잠 → 그림 일기
-import { bus, DAY, game, GIFT_LEAVES, PRIO, rand, registry, ui, type GameEvents, type PandaId, type World } from '../../kit';
-import { BED_CENTER, BED_ORDER, settled, toBed, tucked } from './bed';
+import { BED_CENTER, bus, DAY, game, GIFT_LEAVES, PRIO, rand, registry, ui, type GameEvents, type PandaId, type World } from '../../kit';
+import { BED_ORDER, settled, toBed, tucked } from './bed';
 import { celebrate, prelude } from './celebrate';
 import { showDiary } from './diary';
 import { Gift } from './gift';

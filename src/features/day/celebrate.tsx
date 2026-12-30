@@ -98,6 +98,7 @@ function Show() {
 const NEEDS: Partial<Record<MilestoneId, [PandaId, string[]][]>> = { 'first-roll': [['first', ['roll', 'ball', 'walk', 'cheer']]], 'first-bamboo': [['first', ['eat', 'reach', 'cheer']]], 'twins-born': [['mom', ['back', 'cradle']]], 'first-steps': [['mom', ['reach']]], 'first-child': [['first', ['stretch']]], 'first-grown': [['first', ['stretch']]], 'twins-child': [['gom', ['stretch']], ['hu', ['stretch']]] };
 /** 반기는 동안의 준비: 곧 쓸 포즈를 굽고, 쌍둥이가 태어나는 날에는 엄마가 등을 돌리고 비밀을 지킨다 */
 export function prelude(w: World, pending: MilestoneId[]) {
+  const m0 = w.actor('mom'); if (pending.includes('twins-born') && m0?.brain.doing === 'greet') for (const b of w.actors) if (b.newborn && !b.carrier) b.carrier = m0; // 포즈를 굽는 동안에도 비밀이 새지 않게
   for (const m of pending) for (const [id, poses] of NEEDS[m] ?? []) { const a = w.actor(id); if (a && !a.panda.warm(6, poses)) return; }
   const mom = w.actor('mom'), babies = w.actors.filter((a) => a.newborn); if (!pending.includes('twins-born') || !mom || !babies.length || mom.brain.doing !== 'greet') return;
   void mom.brain.perform('secret', function* (a): Script { try { for (const b of babies) b.carrier = a; a.x = NEST.x + 4; a.y = NEST.y - 12; a.panda.to('back', { sec: 0.2 }); let t = 0, next = 2; while (t < 40) { t += yield; if (t > next) { next = t + 3.4; a.say(t < 4 ? 'heart' : 'surprise', 1.8); } } } finally { for (const b of babies) b.carrier = null; } }, PRIO.social);

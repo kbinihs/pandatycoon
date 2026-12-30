@@ -13,6 +13,6 @@ export { Actor, pick, rand } from '../world/actor';
 export { World, type Entity, type TimeOfDay } from '../world/world';
 export { type Touch, type PointerHandler } from '../world/pointer';
 export { defineItem, getItem, allItems, type ItemDef, type Placed } from '../world/items';
-export { SLOTS, SPOTS, WORLD, GROUND, type Slot, type Spot } from '../world/layout';
+export { SLOTS, SPOTS, WORLD, GROUND, BED_CENTER, bedOf, type Bed, type Slot, type Spot } from '../world/layout';
 export { brush, prop, defineProp, hasProp, COLOR, at, box, leaf, heart } from '../world/art';
 export { spline, ellipse, resample, puff, css, lerp, clamp, smooth, type Ctx, type Pt, type RGB } from '../panda/paint';

@@ -1,7 +1,9 @@
 // village.ts — 앱을 켜고, 굽고, 움직이고, 저장하는 흐름
-import { greet } from '../behavior';
+import { asleep, greet } from '../behavior';
+import { bus } from '../game/events';
 import { game } from '../game/game';
 import { registry } from '../kit/registry';
+import { MORNING } from '../game/tuning';
 import { ui } from '../kit/ui';
 import { migrate } from '../save/migrate';
 import { Saver } from '../save/saver';
@@ -12,16 +14,16 @@ import { keepStorage } from './platform';
 export type Stage = 'loading' | 'install' | 'name' | 'play';
 const tick = () => new Promise<void>((ok) => requestAnimationFrame(() => ok()));
 class Village {
-  world!: World; stage: Stage = 'loading'; progress = 0; curtain: string | null = null;
+  world!: World; stage: Stage = 'loading'; progress = 0; /** 하루가 바뀌는 중. 다 끝나면 null */ curtain: string | null = null; /** 막이 내려왔는지(그 전에는 밤이 되는 마을이 보인다) */ veil = false;
   private saver: Saver | null = null; store!: SaveStore; private subs = new Set<() => void>(); private raf = 0; private last = 0; private live = false;
   /** 재는 값(시험용) */ readonly perf = { bakeMs: 0, readyMs: 0, frames: [] as number[], work: [] as number[] };
   subscribe(f: () => void) { this.subs.add(f); return () => { this.subs.delete(f); }; }
-  private set(p: Partial<Pick<Village, 'stage' | 'progress' | 'curtain'>>) { Object.assign(this, p); for (const f of [...this.subs]) f(); }
+  private set(p: Partial<Pick<Village, 'stage' | 'progress' | 'curtain' | 'veil'>>) { Object.assign(this, p); for (const f of [...this.subs]) f(); }
 
   async boot(canvas: HTMLCanvasElement, asks: { install: boolean }) {
     const t0 = performance.now(), w = (this.world = ui.world = new World(canvas)); const fit = () => { w.resize(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight); if (this.live) w.draw(); }; this.fit = fit; fit(); new ResizeObserver(fit).observe(canvas);
     this.store = await openStore(); try { const s = migrate(await this.store.load()); if (s) game.load(s); } catch (e) { console.error('저장을 읽지 못했습니다', e); }
-    registry.start(w); this.saver = new Saver(this.store, () => game.state); game.subscribe(() => this.saver!.touch());
+    registry.start(w); bus.on('skipDay', () => void this.skipDay()); this.saver = new Saver(this.store, () => game.state); game.subscribe(() => this.saver!.touch());
     game.openDay(); w.syncActors(); w.syncItems(); this.set({ stage: 'loading' });
     // 나눠 굽기: 첫째부터 구워 로딩 화면에 먼저 보여 준다
     this.later = null; const zoom = w.camera.zoom * w.camera.dpr, scene = w.scene.build(Math.max(1, Math.min(2, zoom))); let done = false, baked = false, n = 0; const first = w.actors.find((a) => a.id === 'first');
@@ -51,12 +53,19 @@ class Village {
   private sleep() { this.live = false; cancelAnimationFrame(this.raf); }
   /** 켜 둔 채 날이 바뀌었으면 새 하루를 연다 */
   private morning() { if (this.stage !== 'play' || this.curtain) return; const d = new Date(), p = (n: number) => String(n).padStart(2, '0'); if (`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` > game.state.lastDate) void this.changeDay(() => game.openDay()); }
-  /** 보호자가 다음 날로 넘기기 */
+  /** 다음 날로 넘기기. 아이의 '다음 날 아침으로'와 보호자 메뉴가 함께 쓴다 */
   skipDay() { return this.changeDay(() => game.advanceDay({ skipped: true })); }
-  /** 막을 내리고 하루를 바꾼 뒤, 자란 모습을 굽고 다시 반긴다 */
+  /** 하루를 바꾼다: 밤이 되고(이미 밤이면 그대로) → 밤하늘 막 뒤에서 자란 모습을 굽고 → 동이 튼 마을에서 깨어나 기지개를 켜고 → 다시 반긴다 */
   async changeDay(apply: () => void) {
-    if (this.curtain) return; ui.pick(null); this.set({ curtain: '새 아침이 밝아요' }); await new Promise((ok) => setTimeout(ok, 700)); const w = this.world;
-    for (const a of w.actors) a.brain.stop(); w.setTime('day', 0); apply(); w.syncActors(); while (!w.warm(14)) await tick(); void this.saver?.flush(); await new Promise((ok) => setTimeout(ok, 500)); this.set({ curtain: null }); void greet(w);
+    if (this.curtain) return; const w = this.world, wait = (sec: number) => new Promise((ok) => setTimeout(ok, sec * 1000)), unhush = ui.hush(), was = this.world.busy; this.set({ curtain: '새 아침이 밝아요', veil: false }); w.busy = true;
+    try {
+      if (w.time !== 'night') { w.setTime('night', MORNING.nightfall); await wait(MORNING.nightfall + 0.1); }
+      this.set({ veil: true }); await wait(VEIL); const t0 = performance.now(); for (const a of w.actors) a.brain.stop(); w.setTime('day', 0); apply(); w.syncActors(); while (!w.warm(14)) await tick(); while (!w.actors.every((a) => a.panda.warm(5, WAKE))) await tick(); void this.saver?.flush();
+      asleep(w); w.setTime('dusk', 0); await wait(Math.max(0.6, MORNING.dawn - (performance.now() - t0) / 1000)); /* 막 뒤에서 자리를 잡고 눕는다 */
+    } finally { w.busy = was; unhush(); this.set({ curtain: null, veil: false }); }
+    w.setTime('day', MORNING.sunrise); void greet(w, true);
   }
 }
+/** 막이 다 내려오는 시간(초). style.css 의 .curtain 과 같게 */
+const VEIL = 0.5, WAKE = ['sleep', 'stretch'];
 export const village = new Village();

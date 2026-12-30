@@ -1,4 +1,5 @@
 // layout.ts — 마을의 자리. 단위는 "마을 단위"이고 마을 폭이 1200이다.
+import type { PandaId } from '../game/tuning';
 import { clamp, lerp } from '../panda/paint';
 
 export const WORLD = { w: 1200, /** 풀밭의 앞쪽 끝(도구 줄에 가려지는 언저리) */ bottom: 920, horizon: 452 };
@@ -16,6 +17,14 @@ export interface Spot { x: number; y: number }
 export const SPOTS = {
   /** 모여서 반기는 곳 */ gather: { x: 640, y: 725 }, /** 밥 먹는 자리 */ dining: { x: 292, y: 610 }, /** 집 앞 */ home: { x: 868, y: 600 }, /** 아기 포대기 자리 */ nest: { x: 800, y: 676 },
 } satisfies Record<string, Spot>;
+
+export interface Bed extends Spot { dir: -1 | 1 }
+/** 잠자리: 엄마 아빠가 머리를 맞대고, 아이들은 그 앞에 */
+const BEDS: Record<PandaId, Bed> = { mom: { x: 656, y: 662, dir: 1 }, dad: { x: 902, y: 622, dir: -1 }, first: { x: 738, y: 774, dir: 1 }, gom: { x: 604, y: 744, dir: 1 }, hu: { x: 926, y: 738, dir: -1 } };
+/** 엄마가 갓난아기를 안고 자는 동안은 그 옆에 */
+const NEST_BEDS: Partial<Record<PandaId, Bed>> = { dad: { x: 596, y: 640, dir: 1 }, first: { x: 676, y: 744, dir: 1 } };
+export const BED_CENTER = 766;
+export const bedOf = (id: PandaId, nursing: boolean): Bed => (nursing && NEST_BEDS[id]) || BEDS[id];
 
 export interface Slot extends Spot { id: string; /** 이 자리에 놓는 물건의 크기 배율 */ k: number; row: 'back' | 'front' }
 /** 놀이터 빈 자리 6곳. (x, y)는 물건의 바닥 가운데 */

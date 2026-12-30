@@ -17,7 +17,9 @@ h1, h2, p, ul, ol { margin: 0; padding: 0; font-weight: 400; } ul, ol { list-sty
 .chip { display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 16px 0 10px; border-radius: 26px; background: rgba(255, 253, 246, 0.9); border: 2px solid var(--line); font-size: 24px; } .chip b { font-weight: 400; animation: bump 0.4s cubic-bezier(0.3, 1.8, 0.5, 1); }
 @keyframes bump { from { transform: scale(1.5); } }
 
-@media (max-width: 600px) { .top { flex-wrap: wrap; } .top .left { flex: 1; } .top .center { order: 3; flex-basis: 100%; } .toast { top: calc(var(--t) + 134px) !important; } }
+/* 세로 화면은 도장이 둘째 줄로. 좁으면 제목은 하늘을 눌렀을 때의 카드에만 나온다 */
+@media (max-width: 900px) and (min-height: 481px) { .top { flex-wrap: wrap; } .top .left { flex: 1; } .top .center { order: 3; flex-basis: 100%; } .toast { top: calc(var(--t) + 134px) !important; } }
+@media (max-width: 600px), (max-height: 480px) { .top h1 { display: none; } }
 
 .bottom-bar { position: absolute; left: calc(var(--l) + 8px); right: calc(var(--r) + 8px); bottom: calc(max(var(--b) - 8px, 8px)); display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .tools { display: flex; gap: 4px; padding: 6px; border-radius: 30px; background: rgba(255, 252, 243, 0.92); border: 2px solid var(--line); box-shadow: 0 4px 14px rgba(110, 90, 70, 0.16); max-width: 100%; }
@@ -45,6 +47,8 @@ h1, h2, p, ul, ol { margin: 0; padding: 0; font-weight: 400; } ul, ol { list-sty
 .guide li { display: grid; grid-template-columns: 48px 1fr; }
 .rows li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 72px; border-bottom: 2px dashed var(--line); } .rows .name { width: 170px; font-size: 21px; height: 54px; }
 .loading { flex-direction: column; background: linear-gradient(#e2efe6, #fdf8ea 60%, #e6eecd); animation: none; } .loading h1 { font-size: 40px; color: var(--ink); } .dots { display: flex; gap: 12px; margin-top: 14px; } .dots i { width: 16px; height: 16px; border-radius: 50%; background: #e3dcc6; transition: background 0.3s, transform 0.3s cubic-bezier(0.3, 1.9, 0.5, 1); } .dots i.on { background: var(--leaf); transform: scale(1.2); }
-.curtain { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(#f7d9bd, #fdf1d6); font-size: 28px; opacity: 0; transition: opacity 0.6s; } .curtain.down { opacity: 1; }
+/* 하루가 바뀌는 막: 밤하늘로 내려와 해가 뜨며 밝아진다 */
+.curtain { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(#3a4678, #5c679c); font-size: 28px; opacity: 0; transition: opacity 0.5s; overflow: hidden; } .curtain.down { opacity: 1; } .curtain > * { position: relative; }
+.curtain .dawn { position: absolute; inset: 0; background: linear-gradient(#f3bd9f, #fdeccb); } .curtain.down .dawn { animation: fade 1.2s 0.4s ease-in-out both; } .curtain.down .icon { animation: sunup 1.2s 0.4s cubic-bezier(0.2, 0.8, 0.4, 1) both; } .curtain.down p { animation: fade 0.5s 0.9s both; } @keyframes sunup { from { transform: translateY(46vh); opacity: 0; } 30% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .btn, .window, .tray, .toast { animation: none; } }
 .fps { position: absolute; left: calc(var(--l) + 8px); top: calc(var(--t, 8px) + 62px); padding: 3px 9px; border-radius: 9px; background: rgba(60, 44, 40, 0.72); color: #fff; font: 12px/1.4 system-ui, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; }

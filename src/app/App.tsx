@@ -20,7 +20,7 @@ export function App() {
     {v.stage === 'name' && <NameForm />}
     {showFps && <Fps />}
     {menu && <Guardian close={() => setMenu(false)} />}
-    <div class={`curtain ${v.curtain ? 'down' : ''}`} aria-hidden={!v.curtain}><Icon id="sun" size={96} /><p>{v.curtain}</p></div>
+    <div class={`curtain ${v.veil ? 'down' : ''}`} aria-hidden={!v.veil}><i class="dawn" /><Icon id="sun" size={110} /><p>{v.curtain}</p></div>
   </>;
 }
 /** ?debug 로 열면 보호자가 기기에서 속도를 읽을 수 있다. 자동 시험에서는 화면을 가리지 않게 숨기고, &fps 를 붙이면 언제나 보인다 */
@@ -34,7 +34,7 @@ function Overlays() { const r = useRegistry(); return <>{r.overlays.map((o) => <
 // ---------- 위쪽 ----------
 function TopBar({ onMenu }: { onMenu(): void }) {
   const r = useRegistry(), g = useGame(), at = (side: string) => r.hud.filter((h) => h.side === side).map((h) => <h.view key={h.id} />);
-  const bar = useRef<HTMLElement>(null); useEffect(() => { const el = bar.current!, side = (q: string) => (el.querySelector(q) ?? el).getBoundingClientRect(), tell = () => { village.world.camera.inset = { top: el.offsetTop, gap: (side('h1').right + side('.center > *').left) / 2 }; }; tell(); const o = new ResizeObserver(tell); for (const e of [el, ...el.querySelectorAll('h1, .center > *')]) o.observe(e); return () => o.disconnect(); }, []); // 달이 위쪽 표시를 피해 뜨게
+  const bar = useRef<HTMLElement>(null); useEffect(() => { const el = bar.current!, tell = () => { village.world.camera.inset = { top: el.offsetTop, gap: (Math.max(...[...el.querySelectorAll('.left > *')].map((e) => e.getBoundingClientRect().right)) + (el.querySelector('.center > *') ?? el).getBoundingClientRect().left) / 2 }; }; tell(); const o = new ResizeObserver(tell); for (const e of [el, ...el.querySelectorAll('.left > *, .center')]) o.observe(e); return () => o.disconnect(); }, []); // 달이 위쪽 표시를 피해 뜨게
   return <header class="top" ref={bar}><div class="left"><HoldButton onHold={onMenu} /><h1>{g.state.keeper}의 판다 마을</h1>{at('left')}</div><div class="center">{at('center')}</div><div class="right">{at('right')}</div></header>;
 }
 /** 아이가 실수로 열지 않게 길게 눌러야 열리는 버튼 */
