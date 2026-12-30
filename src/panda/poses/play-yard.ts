@@ -4,10 +4,10 @@ import { defineSitPose, mixArm, place, raised, restArm, type Arm } from '../pose
 import { cue } from './play-cue';
 
 const { sin, abs, max } = Math;
-/** 물장구: 두 앞발로 물을 번갈아 첨벙. cue.u 세기 0~1(0이면 살살 손만 담근다) */
+/** 물장구: 두 앞발로 물을 번갈아 첨벙. cue.u 세기 0~1(0이면 살살 손만 담근다), cue.w 1이면 머리에 연잎을 얹는다(toy) */
 defineSitPose({ id: 'play-splash', sit: ({ panda, p, t }) => {
   const c = cue(panda), low: Arm = { up: 0.8, fore: 0.15, long: 1.2, over: true }, hit = (ph: number): Arm => { const s = max(0, sin(t * 9 + ph)); return { ...mixArm(low, raised(p, 1.9, 2.3), (0.12 + s * 0.88) * c.u), over: true }; };
-  return { armL: hit(0), armR: hit(Math.PI), feet: 0.55 + abs(sin(t * 4.5)) * 0.25 * c.u, footL: sin(t * 5) * 0.12, footR: sin(t * 5 + 1) * 0.12, hy: -abs(sin(t * 9)) * 4 * c.u, lean: sin(t * 9) * 0.035 * c.u, pitch: 0.1 };
+  return { armL: hit(0), armR: hit(Math.PI), feet: 0.55 + abs(sin(t * 4.5)) * 0.25 * c.u, footL: sin(t * 5) * 0.12, footR: sin(t * 5 + 1) * 0.12, hy: -abs(sin(t * 9)) * 4 * c.u, lean: sin(t * 9) * 0.035 * c.u, pitch: 0.1, front: c.w > 0 ? [place('crown', c.toy, 0, p.headY - p.crown * 0.94, sin(t * 1.3) * 0.05, clamp(c.w))] : [] };
 } });
 /** 꽃 냄새 맡기: 고개를 숙여 코를 킁킁. cue.u 숙인 정도 0~1, cue.v 숙인 쪽(-1~1), cue.w 1이면 머리에 꽃을 얹는다(toy) */
 defineSitPose({ id: 'play-sniff', sit: ({ panda, p, t }) => {
