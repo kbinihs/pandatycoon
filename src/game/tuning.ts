@@ -90,7 +90,7 @@ export const TOY_NAME: Record<ToyId, string> = { ball: '공놀이', bubble: '비
 /** 가게 값(대나무 잎). 첫날 선물 5개로 해먹까지 살 수 있고, 하루 이틀에 하나씩 늘어 두 주쯤이면 다 모은다 */
 export const PRICE = { fence: 2, flowers: 3, lantern: 4, hammock: 5, swing: 8, pond: 12, slide: 15, 'roof-blue': 6, 'roof-green': 6, 'roof-plum': 6 };
 export const PLAY = {
-  /** 공의 반지름(마을 단위), 굴러가는 빠르기, 튀는 정도, 땅에서 느려지는 정도 */ ball: { r: 27, speed: 330, bounce: 0.56, drag: 0.55 },
+  /** 공의 반지름(마을 단위), 굴러가는 빠르기, 튀는 정도 */ ball: { r: 27, speed: 330, bounce: 0.56 },
   /** 공이 판다끼리 오가다 아이에게 돌아오기까지: 이만큼 주고받으면 돌아온다 */ rally: 3,
   /** 누누가 새 놀이를 멀리서 구경하는 시간(초)과, 몇 번 놀면 겁이 없어지는지 */ shyWatch: 2.4, braveAfter: 3,
   /** 한 번 누르면 나오는 방울 수, 한꺼번에 떠 있는 최대 수, 사는 시간(초) */ bubbles: { n: 6, max: 34, life: [5, 8.5] as [number, number] },
