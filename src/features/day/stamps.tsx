@@ -19,18 +19,19 @@ function Slot({ w, flow }: { w: Wish; flow: Flow }) {
 const bounceOnce = (el: Element | null) => el?.animate([{ transform: 'none' }, { transform: 'scale(1.18) rotate(6deg)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
 /** 밤에 일기를 덮고 나면 도장이 있던 자리에 "다음 날 아침으로" 버튼이 온다 */
 export function Stamps({ flow }: { flow: Flow }) {
-  useGame(); const l = useLive(), s = save.get(); if (!s.tasks.length) return null; if (s.phase === 'night' && s.read === s.day) return <MorningButton flow={flow} />;
+  useGame(); const l = useLive(), s = save.get(); if (!s.tasks.length) return null; if (s.phase === 'night' && s.read === s.day) return <MorningButton flow={flow} class="day-dawn" />;
   return <div class={`day-stamps ${l.fresh ? 'thud-' + l.shown.size : ''} ${l.shown.size >= s.tasks.length ? 'all' : ''}`} role="group" aria-label="오늘의 부탁">{s.tasks.map((t) => <Slot key={s.day + t.id} w={t} flow={flow} />)}</div>;
 }
 
 /** 선물 상자 아래의 버튼, 위로 날아가는 잎 */
 export function GiftLayer({ flow }: { flow: Flow }) {
-  const l = useLive(), g = l.gift; return <>{g && g.landed && !g.open && <Follow key="gift" at={() => { const c = ui.world.camera; return live.gift && { x: live.gift.x, y: Math.min(live.gift.y + 76 / c.zoom, c.toWorld(0, c.h - c.bar - 10).y) }; }} floor={60}><Button class="day-openit" onTap={() => flow.openGift()}><Icon id="day-gift" size={42} />열어 보기</Button></Follow>}{l.fly && <Leaves key={l.fly.key} x={l.fly.x} y={l.fly.y} />}</>;
+  const l = useLive(), g = l.gift; return <>{g && g.landed && !g.open && <Follow key="gift" at={() => { const c = ui.world.camera; return live.gift && { x: live.gift.x, y: Math.min(live.gift.y + 76 / c.zoom, c.toWorld(0, c.h - c.bar - 10).y) }; }} floor={60}><Button class="day-openit" onTap={() => flow.openGift()}><Icon id="day-gift" size={42} />열어 보기</Button></Follow>}{l.fly && <Leaves key={l.fly.key} x={l.fly.x} y={l.fly.y} n={l.fly.n} />}</>;
 }
-function Leaves({ x, y }: { x: number; y: number }) {
+function Leaves({ x, y, n }: { x: number; y: number; n: number }) {
+  const mid = (n - 1) / 2;
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { // 잎 개수 표시가 있는 곳으로 하나씩
-    const el = ref.current!, chip = document.querySelector('.top .right .chip'), b = chip?.getBoundingClientRect(), tx = b ? b.left + 27 : innerWidth - 40, ty = b ? b.top + 26 : 40; [...el.children].forEach((c, i) => { const mx = x + (i - 2) * 46, my = y - 130 - (i % 2) * 34; c.animate([{ transform: `translate(${x}px,${y}px) scale(.3)`, opacity: 0 }, { transform: `translate(${mx}px,${my}px) scale(1.15) rotate(${(i - 2) * 14}deg)`, opacity: 1, offset: 0.36, easing: 'ease-in' }, { transform: `translate(${tx}px,${ty}px) scale(.6)`, opacity: 1, offset: 0.97 }, { transform: `translate(${tx}px,${ty}px) scale(.4)`, opacity: 0 }], { duration: 980 + i * 130, easing: 'ease-out', fill: 'both' }); });
+    const el = ref.current!, chip = document.querySelector('.top .right .chip'), b = chip?.getBoundingClientRect(), tx = b ? b.left + 27 : innerWidth - 40, ty = b ? b.top + 26 : 40; [...el.children].forEach((c, i) => { const mx = x + (i - mid) * 46, my = y - 130 - (i % 2) * 34; c.animate([{ transform: `translate(${x}px,${y}px) scale(.3)`, opacity: 0 }, { transform: `translate(${mx}px,${my}px) scale(1.15) rotate(${(i - mid) * 14}deg)`, opacity: 1, offset: 0.36, easing: 'ease-in' }, { transform: `translate(${tx}px,${ty}px) scale(.6)`, opacity: 1, offset: 0.97 }, { transform: `translate(${tx}px,${ty}px) scale(.4)`, opacity: 0 }], { duration: 980 + i * 130, easing: 'ease-out', fill: 'both' }); });
     const t = setTimeout(() => chip?.animate([{ transform: 'none' }, { transform: 'scale(1.2)' }, { transform: 'none' }], { duration: 240, iterations: 3 }), 930); return () => clearTimeout(t);
-  }, []); return <div ref={ref} class="day-leaves" aria-hidden>{[0, 1, 2, 3, 4].map((i) => <span key={i}><Icon id="leaf" size={56} /></span>)}</div>;
+  }, []); return <div ref={ref} class="day-leaves" aria-hidden>{Array.from({ length: n }, (_, i) => <span key={i}><Icon id="leaf" size={56} /></span>)}</div>;
 }
