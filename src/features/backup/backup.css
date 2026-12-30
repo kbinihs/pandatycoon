@@ -1,0 +1,2 @@
+.backup { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 10px 0; } .backup > div { display: flex; gap: 8px; } .backup .btn { padding: 8px 14px; } .backup .told { flex-basis: 100%; font-size: 17px; color: var(--leaf-deep); }
+.backup.ask { flex-direction: column; text-align: center; background: #fff3df; border-radius: 22px; padding: 14px; margin: 8px 0; } .backup.ask b { font-weight: 400; color: var(--leaf-deep); } .backup .warn { font-size: 17px; color: #b8664f; }
