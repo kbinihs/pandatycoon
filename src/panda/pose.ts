@@ -100,7 +100,7 @@ export function sitFrame(k: PoseKit, s: SitPose): Frame {
   for (const q of [-1, 1]) {
     const n = q < 0 ? 'L' : 'R', a0 = q < 0 ? s.armL : s.armR; if (a0 === null) continue;
     if (a0?.shape) { (a0.over ? over : arms).push(place((a0.shape === 'hold' ? 'hand' : 'arm') + n, a0.shape === 'hold' ? parts.holdArm() : parts.restArm(), q * (p.shX + (a0.dx ?? 0)) + hx * 0.7, p.shY + up + (a0.dy ?? 0), -q * (a0.rot ?? 0), q, 1)); continue; }
-    const rest = a0 ? 0 : 1 - smooth(0.02, 0.22, k.lift);
+    const rest = a0 ? 0 : 1 - smooth(0.07, 0.12, k.lift);
     if (rest > 0) (rest < 1 && k.lift > 0.1 ? over : arms).push({ ...place('arm' + n, parts.restArm(), q * p.shX + hx * 0.7, p.shY + up, -q * ((q < 0 ? sin(t * 0.9) : sin(t * 0.8 + 1)) * 0.02 + b * 0.02 + k.lift * 1.2), q, 1), alpha: rest });
     if (rest === 1) continue;
     const idle = (q < 0 ? sin(t * 0.9) : sin(t * 0.8 + 1)) * 0.02 + b * 0.02, fl = sin(t * 19) * 0.16 * k.lift, a = mixArm(a0 ?? REST, raised(p), clamp(k.lift, -0.1, 1.1)), ul = 1 + ((a.long ?? 1) - 1) * 0.6;

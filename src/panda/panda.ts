@@ -9,6 +9,7 @@ import { drawHead } from './head';
 import { getReaction, type Act, type BodyMove } from './reactions';
 import { SWING } from './poses/walk';
 import type { DNA } from './dna';
+import './tricks';
 
 import.meta.glob('./poses/*.ts', { eager: true }); // 포즈는 파일을 두기만 하면 등록된다
 
@@ -219,6 +220,8 @@ export class Panda {
     const k = this.scale, h = this.last?.places.find((p) => p.slot === 'head'); if (!h) return { x: (this.newborn ? 52 * (this.nowDir > 0 ? 1 : -1) : 0) * k, y: (this.newborn ? -44 : this.parts.m.headY) * k, r: (this.newborn ? 50 : 100) * k };
     return { x: h.x * k, y: (h.y - this.B.y) * k - this.hop, r: 100 * k };
   }
+  /** 누웠을 때 배의 꼭대기(발밑 기준, 배율 1)와 몸통 반길이 */
+  belly(): { x: number; y: number; r: number } { const k = this.scale, p = this.parts.m, L = p.bodyH * 0.57, T = p.bodyW * 0.66; return { x: -this.nowDir * L * 0.2 * k, y: -(T * 1.9 + this.breath(0.4) * T * 0.045) * k, r: L * k }; }
   /** 몸통 상자(발밑 기준, 배율 1) */
   bodyBox(): { x0: number; x1: number; y0: number; y1: number } {
     const k = this.scale, p = this.parts.m; if (this.newborn) return { x0: -110 * k, x1: 110 * k, y0: -95 * k, y1: 10 * k };

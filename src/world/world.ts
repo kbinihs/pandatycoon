@@ -92,7 +92,7 @@ export class World {
     let best: Spot = { x: 640, y: 700 }, top = -1e9; const c = this.camera, half = Math.min(c.viewW / 2, 560), see = Math.random() < inView;
     for (let i = 0; i < 22; i++) {
       const s = near ? { x: near.x + rand(-1, 1) * radius, y: near.y + rand(-0.4, 0.4) * radius } : see && !c.closeUp ? { x: rand(c.x - half + 60, c.x + half - 60), y: rand(GROUND.y0 + 10, GROUND.y1) } : { x: rand(GROUND.x0, GROUND.x1), y: rand(GROUND.y0, GROUND.y1) };
-      s.x = clamp(s.x, GROUND.x0, GROUND.x1); s.y = clamp(s.y, GROUND.y0, GROUND.y1); let score = Math.random() * 40;
+      s.x = clamp(s.x, GROUND.x0, GROUND.x1); s.y = clamp(s.y, GROUND.y0, GROUND.y1); let score = Math.random() * 40; if (near && a && c.pannable && c.sees(a.x) && !c.sees(s.x, 80)) score -= SPACE.offscreen;
       for (const o of this.actors) { if (o === a || o.hidden) continue; const q = o.goal ?? o, d = Math.hypot(s.x - q.x, (s.y - q.y) * 1.8); if (d < 170) score -= (170 - d) * 3; if (a) score -= clash(a.figure(s), o.figure()) * SPACE.dislike; }
       for (const p of this.placed.values()) { const d = Math.hypot(s.x - p.slot.x, (s.y - p.slot.y) * 2.2); if (d < 110) score -= (110 - d) * 3; }
       if (Math.hypot(s.x - SPOTS.dining.x, (s.y - SPOTS.dining.y) * 2) < 90) score -= 160; const n = Math.hypot(s.x - SPOTS.nest.x, (s.y - SPOTS.nest.y) * 1.6); if (n < 240 && this.actors.some((o) => o.newborn)) score -= (240 - n) * 4; if (a) score -= Math.abs(s.y - a.y) * 0.5; // 옆으로 걷는 편이 자연스럽다

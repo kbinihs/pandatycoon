@@ -98,8 +98,22 @@ export const VIEW = {
 export const SPACE = {
   /** 얼굴이 이만큼(0~1) 가려지면 자리를 비켜 준다 */ shy: 0.3,
   /** 자리를 고를 때 얼굴을 가리는 자리를 얼마나 싫어할지 */ dislike: 320,
+  /** 화면 안에 있던 판다가 화면 밖 자리를 고르기 싫어하는 정도 */ offscreen: 170,
   /** 걸어갈 때 앞뒤로 돌아가 볼 수 있는 폭 */ bends: [0, 35, -35, 70, -70, 110, -110, 160, -160],
   /** 만진 판다를 화면이 따라가는 시간(초), 화면 가장자리에서 남기는 폭 */ follow: 6, followMargin: 92,
+};
+export const TRICK = {
+  /** 재롱을 다른 행동보다 얼마나 자주 할지 */ often: 0.42, /** 같은 재롱을 다시 하고 싶어지기까지(PACE.bored 의 몇 배) */ cool: 2.2,
+  /** 마을에서 같은 재롱이 다시 나오기까지(초) */ fresh: 70, /** 하품이 옮을 확률 */ catching: 0.65,
+  /** 판다마다 좋아하는 재롱과 그 정도. 없으면 안 한다 */
+  love: {
+    yawn: { mom: 0.6, dad: 0.9, first: 0.5, gom: 0.6, hu: 0.3 }, itch: { mom: 0.4, dad: 1, first: 0.3, gom: 0.5, hu: 0.7 },
+    sneeze: { mom: 0.6, dad: 0.7, first: 0.6, gom: 0.6, hu: 0.6 }, butterfly: { mom: 0.4, first: 0.9, gom: 1.1 },
+    shimmy: { dad: 0.9, first: 0.7, hu: 1 }, doze: { mom: 0.3, dad: 0.9, first: 0.5, gom: 0.6 },
+    flop: { dad: 0.7, first: 0.5, hu: 0.9 }, daze: { dad: 0.4, first: 0.6, hu: 0.8 }, spin: { first: 0.4, hu: 1.1 },
+    wash: { mom: 1.2, gom: 0.6 }, peek: { first: 1, gom: 0.7 }, toes: { first: 0.7, gom: 0.8, hu: 0.6 }, hiccup: { first: 0.5, gom: 0.4, hu: 0.5 },
+    pounce: { hu: 1, first: 0.4 }, lean: { mom: 0.8, dad: 0.5, gom: 0.8, hu: 0.3 }, bellyride: { dad: 1.5 },
+  } as Record<string, Partial<Record<PandaId, number>>>,
 };
 export const PET = {
   /** 스스로 문질러 쓰다듬기를 이만큼 하면 손 그림 안내가 사라진다 */ hintUntil: 3, /** 톡 누른 반응이 끝나고 안내가 뜨기까지, 안내가 떠 있는 시간(초) */ hintDelay: 0.35, hint: 5.2,

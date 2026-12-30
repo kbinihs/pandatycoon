@@ -22,6 +22,14 @@ export class Actor {
   sortY: number | null = null;
   /** 땅에서 들린 높이(마을 단위). 놀이기구 위 */
   lift = 0;
+  /** 다른 판다 위에 올라앉은 자리. 매 순간 불러 따라 움직이고, null 이 돌아오면 폴짝 내려온다 */
+  perch: (() => { x: number; y: number; lift: number } | null) | null = null; private drop = false;
+  /** 올라가 있던 곳에서 내려온다 */
+  climbDown() { this.perch = null; if (this.lift > 0 || this.sortY !== null) this.drop = true; }
+  private ride(dt: number) {
+    if (this.perch) { const s = this.hidden || this.carrier ? null : this.perch(); if (s) { this.x = s.x; this.y = s.y; this.lift = s.lift; this.sortY = s.y + 1; this.panda.grounded = false; this.drop = true; return; } this.perch = null; }
+    if (!this.drop) return; if (this.hidden || this.carrier) this.lift = 0; else this.lift -= dt * 260; if (this.lift <= 0) { this.lift = 0; this.drop = false; this.sortY = null; if (!this.hidden) { this.panda.grounded = true; this.panda.pat(1); } }
+  }
   /** 가려는 곳. 다른 판다가 같은 데로 오지 않게 한다 */
   goal: Spot | null = null;
   carrier: Actor | null = null;
@@ -68,6 +76,7 @@ export class Actor {
   distance(o: Spot) { return Math.hypot(this.x - o.x, (this.y - o.y) * 1.6); }
 
   update(dt: number) {
+    this.ride(dt);
     if (this.attendT > 0) this.attendT -= dt; else if (!this.carrier) this.brain.update(dt, this.world);
     if (!this.carrier) this.panda.update(dt); // 안긴 아기는 안은 판다가 움직여 준다
     if (this.bubble) { this.bubble.update(dt); if (this.bubble.gone) this.bubble = null; }
