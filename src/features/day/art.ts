@@ -33,3 +33,15 @@ defineProp('day-moon', (g) => { brush(g, 'day-moon', () => { const out: Pt[] = [
 defineProp('day-ruler', (g) => { brush(g, 'day-ruler', () => box(-15, -220, 30, 224, 6), C.wood, { flow: () => 1.57, paint: (q) => { q.strokeStyle = 'rgba(255,250,238,.9)'; q.lineCap = 'round'; for (let i = 1; i < 14; i++) { q.lineWidth = i % 5 ? 2 : 3.4; q.beginPath(); q.moveTo(-12, -i * 15.5); q.lineTo(i % 5 ? -3 : 6, -i * 15.5); q.stroke(); } } }); brush(g, 'day-rleaf', () => leaf(0, -218, -0.9, 34), C.leaf, { line: 0 }); brush(g, 'day-rleaf2', () => leaf(0, -218, -2.2, 28), C.green, { line: 0 }); });
 /** 웃는 판다 얼굴(할 일 그림에 쓴다) */
 defineProp('day-face', (g) => { for (const q of [-1, 1]) put(g, 'day-fear', () => ellipse(0, 0, 14, 14), C.ink, 0.3, 50 + q * 28, 22); brush(g, 'day-fface', () => ellipse(50, 54, 42, 37), C.white); g.fillStyle = INK; for (const q of [-1, 1]) { g.beginPath(); g.ellipse(50 + q * 16, 54, 10, 13, -q * 0.55, 0, 7); g.fill(); } g.strokeStyle = '#fffdf7'; g.lineWidth = 3; g.lineCap = 'round'; for (const q of [-1, 1]) { g.beginPath(); g.arc(50 + q * 15, 56, 4.6, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); } g.fillStyle = INK; g.beginPath(); g.ellipse(50, 66, 5.4, 3.8, 0, 0, 7); g.fill(); g.strokeStyle = INK; g.lineWidth = 2.4; g.beginPath(); g.arc(45.5, 70, 4.5, 0.2, 2.6); g.moveTo(59, 71); g.arc(54.5, 70, 4.5, 0.5, 2.9); g.stroke(); g.fillStyle = 'rgba(242,150,140,.55)'; for (const q of [-1, 1]) { g.beginPath(); g.ellipse(50 + q * 29, 68, 7, 5, 0, 0, 7); g.fill(); } });
+
+// ---------- 부탁의 그림 ----------
+/** 좋아하는 곳 찾기: 손과 별 */
+defineProp('day-spot', (g) => { prop(g, 'hand', 2, 14, 0.82, 0, 2); prop(g, 'star', 74, 25, 2.3, 0.2, 2); });
+/** 찾아서 톡 누르기: 손가락 끝에서 퍼지는 동그라미 */
+defineProp('day-hello', (g) => { g.lineCap = 'round'; for (const [r, w, c] of [[25, 5, 'rgba(238,154,108,.5)'], [14, 5.5, 'rgba(238,128,96,.95)']] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(40, 28, r, 0, 7); g.stroke(); } prop(g, 'day-point', 8, 21, 0.78, 0, 2); });
+/** 비눗방울: 말풍선 안에 들어오는 크기로 */
+defineProp('day-bubble', (g) => { prop(g, 'bubble', 22, 24, 0.58, 0, 2); });
+/** 토닥여 재우기: 달과 쿨쿨 */
+defineProp('day-lull', (g) => { prop(g, 'day-moon', -6, 8, 0.94, 0, 2); prop(g, 'zzz', 74, 34, 1.9, 0, 2); });
+/** 모두: 나란한 세 얼굴 */
+defineProp('day-all', (g) => { prop(g, 'day-face', 24, 2, 0.52, 0, 2); prop(g, 'day-face', 0, 40, 0.52, 0, 2); prop(g, 'day-face', 48, 40, 0.52, 0, 2); });

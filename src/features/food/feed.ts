@@ -18,9 +18,10 @@ export class Feeder {
   /** 땅에 놓인 먹이 */ ground: Dropped[] = []; private next = new Map<PandaId, FoodId>(); private nursery: Nursery; private told = new Set<string>();
   constructor(private w: World) {
     this.nursery = new Nursery(w, (a) => { this.finish(a, 'milk', tasteOf(a.id, 'milk')); (a.carrier ?? a).hearts(2, 0.5); });
-    w.onTick((dt) => { this.ground = this.ground.filter((d) => !d.gone); for (const d of this.ground) if (!d.taken && d.landed && (d.wait -= dt) <= 0) this.call(d); }); bus.on('dayStarted', () => { save.get().tummy = {}; this.ground.forEach((d) => { d.gone = true; }); });
+    w.onTick((dt) => { this.ground = this.ground.filter((d) => !d.gone); for (const d of this.ground) if (!d.taken && d.landed && (d.wait -= dt) <= 0) this.call(d); }); bus.on('dayStarted', () => { save.get().tummy = {}; this.ground.forEach((d) => { d.gone = true; }); }); bus.on('wantedFood', (l) => { this.wanted = l; });
   }
-  private full(a: Actor, f: FoodId) { return isFull(save.get().tummy[a.id], now(), a.temper.hungry, tasteOf(a.id, f)); }
+  /** 오늘 부탁한 먹이. 배가 불러도 이것은 먹는다 */ private wanted: { panda: PandaId; food: string }[] = [];
+  private full(a: Actor, f: FoodId) { return !this.wanted.some((q) => q.panda === a.id && (!q.food || q.food === f)) && isFull(save.get().tummy[a.id], now(), a.temper.hungry, tasteOf(a.id, f)); }
   private say(key: string, text: string) { if (this.told.has(key)) return; this.told.add(key); ui.say(text, 3.2); }
   private ask(a: Actor, f: FoodId) { return answer({ food: f, taste: tasteOf(a.id, f), newborn: a.newborn, bamboo: game.can(a.id, 'bamboo'), full: this.full(a, f), first: !tried(a.id, f) }); }
 

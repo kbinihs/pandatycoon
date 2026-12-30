@@ -1,19 +1,27 @@
-// stamps.tsx — 위쪽의 오늘의 돌봄 도장 네 개
+// stamps.tsx — 위쪽의 오늘의 부탁 네 개. 누가(얼굴) 무엇을(그림) 바라는지 보여 주고, 들어주면 도장이 찍힌다.
 import { useEffect, useRef } from 'preact/hooks';
-import { Button, Icon, ui, useGame, Follow } from '../../kit';
+import { Button, game, Icon, PandaFace, ui, useGame, Follow, type PandaId } from '../../kit';
+import { MorningButton } from './clock';
 import type { Flow } from './flow';
 import { toolButton } from './guide';
-import { TASKS, type TaskId } from './rules';
+import { iconOf, type Wish } from './rules';
 import { live, save, useLive } from './store';
+import { doneText, wishText } from './words';
 
+const nameOf = (id: PandaId) => game.panda(id).name;
 const bounce = (el: Element | null) => el?.animate([{ transform: 'none' }, { transform: 'translateY(-14px) scale(1.12)' }, { transform: 'none' }, { transform: 'translateY(-6px) scale(1.05)' }, { transform: 'none' }], { duration: 760, iterations: 3, easing: 'ease-in-out' });
-function Slot({ task, flow }: { task: TaskId; flow: Flow }) {
-  const l = useLive(), done = l.shown.has(task), fresh = l.fresh === task, t = TASKS[task], ref = useRef<HTMLSpanElement>(null);
-  const tap = () => { if (done) { bounceOnce(ref.current); ui.say(t.done); return; } flow.hint(task); bounce(toolButton(task)); };
-  return <span ref={ref} class={`day-slot ${done ? 'done' : ''} ${fresh ? 'fresh' : ''} ${l.hint?.task === task ? 'now' : ''}`}><Button onTap={tap} aria-label={done ? `${t.done} (도장 찍음)` : t.hint}><Icon id={t.icon} size={40} />{done && <i class="day-seal"><Icon id="day-seal" size={54} /></i>}</Button></span>;
+function Slot({ w, flow }: { w: Wish; flow: Flow }) {
+  const l = useLive(), done = l.shown.has(w.id), fresh = l.fresh === w.id, ref = useRef<HTMLSpanElement>(null), all = w.who.length > 1;
+  const tap = () => { if (done) { bounceOnce(ref.current); ui.say(doneText(w, nameOf)); return; } flow.hint(w.id); bounce(toolButton(w)); };
+  return <span ref={ref} class={`day-slot ${w.by || all ? 'who' : ''} ${done ? 'done' : ''} ${fresh ? 'fresh' : ''} ${l.hint?.task === w.id ? 'now' : ''}`}><Button onTap={tap} aria-label={done ? `${doneText(w, nameOf)} (도장 찍음)` : wishText(w, nameOf)}>
+    {w.by && <PandaFace id={w.by} size={42} />}{all && <Icon id="day-all" size={38} />}<Icon id={iconOf(w)} size={w.by || all ? 34 : 40} />{all && !done && <em aria-hidden>{w.who.map((p) => <i key={p} class={w.got.includes(p) ? 'on' : ''} />)}</em>}{done && <i class="day-seal"><Icon id="day-seal" size={54} /></i>}</Button></span>;
 }
 const bounceOnce = (el: Element | null) => el?.animate([{ transform: 'none' }, { transform: 'scale(1.18) rotate(6deg)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
-export function Stamps({ flow }: { flow: Flow }) { useGame(); const l = useLive(), s = save.get(); if (!s.tasks.length) return null; return <div class={`day-stamps ${l.fresh ? 'thud-' + l.shown.size : ''} ${l.shown.size >= s.tasks.length ? 'all' : ''}`} role="group" aria-label="오늘의 돌봄">{s.tasks.map((t) => <Slot key={s.day + t} task={t} flow={flow} />)}</div>; }
+/** 밤에 일기를 덮고 나면 도장이 있던 자리에 "다음 날 아침으로" 버튼이 온다 */
+export function Stamps({ flow }: { flow: Flow }) {
+  useGame(); const l = useLive(), s = save.get(); if (!s.tasks.length) return null; if (s.phase === 'night' && s.read === s.day) return <MorningButton flow={flow} />;
+  return <div class={`day-stamps ${l.fresh ? 'thud-' + l.shown.size : ''} ${l.shown.size >= s.tasks.length ? 'all' : ''}`} role="group" aria-label="오늘의 부탁">{s.tasks.map((t) => <Slot key={s.day + t.id} w={t} flow={flow} />)}</div>;
+}
 
 /** 선물 상자 아래의 버튼, 위로 날아가는 잎 */
 export function GiftLayer({ flow }: { flow: Flow }) {

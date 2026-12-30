@@ -12,6 +12,7 @@ export function petResponse(a: Actor, zone: Zone, r: StrokeResult, favorite: boo
   a.express(favorite ? 'bliss' : 'soothed', favorite ? 1.6 : 1.3); if (favorite && !a.asleep) a.panda.enjoy();
   if (r.heart) { hearts(favorite ? 2 : 1); if (favorite) a.panda.pat(0.5); bus.emit('sfx', { name: 'purr', panda: a.id }); }
   if (r.petted) bus.emit('petted', { panda: a.id, zone, favorite });
+  if (r.found) bus.emit('soothed', { panda: a.id });
   if (r.found && game.discover(a.id, 'pet:' + zone)) { hearts(6); ui.say(`${josa(a.rec.name, '은/는')} ${{ head: '머리', cheek: '볼', belly: '배', back: '등' }[zone]} 쓰다듬기를 제일 좋아해요!`, 3.6); bus.emit('sfx', { name: 'found', panda: a.id }); }
 }
 export class HandTouch {

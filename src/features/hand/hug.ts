@@ -11,7 +11,7 @@ interface Fine { a: Actor; twin: Panda; poses: string[]; ready: boolean }
 const canvas = () => document.createElement('canvas');
 export class Hug {
   actor: Actor | null = null; phase: Phase = 'open'; asleep = false;
-  private u = 0; private t = 0; private pats = 0; private told = false; private meter = new StrokeMeter(); private fine: Fine | null = null; private plain: { parts: Parts; poses: string[] } | null = null;
+  private u = 0; private t = 0; private pats = 0; private told = false; private slept = false; private meter = new StrokeMeter(); private fine: Fine | null = null; private plain: { parts: Parts; poses: string[] } | null = null;
   private from = { x: 0, y: 0, k: 1 }; private veil = canvas(); private unhush: (() => void) | null = null;
   /** 오른손이 있는 곳(판다 기준 화면 px). 만지는 동안 손가락을 따라간다 */
   private hand = { x: 0, y: 0, on: 0, down: 0 }; private lx = 0; private ly = 0; private rub = false;
@@ -34,11 +34,13 @@ export class Hug {
   // ---------- 안고 내리기 ----------
   start(a: Actor) {
     if (this.actor || this.w.busy || a.carrier) return; const w = this.w; a.brain.stop(); a.panda.stopReaction(); a.hush(); this.prepare(a); const c = w.camera, s = c.toScreen(a.x, a.y - a.lift); this.from = { x: s.x, y: s.y, k: a.k * c.zoom };
-    this.asleep = a.asleep && a.age < 2; this.snapshot(a); this.actor = a; this.phase = 'open'; this.u = this.t = this.pats = 0; this.told = false; this.meter.reset(); this.hand.on = 0; w.busy = true; a.hidden = true; if (!this.asleep) a.express('surprised', 0.7); a.panda.steady = true; a.panda.grounded = false;
+    this.asleep = a.asleep && a.age < 2; this.snapshot(a); this.actor = a; this.phase = 'open'; this.u = this.t = this.pats = 0; this.told = this.slept = false; this.meter.reset(); this.hand.on = 0; w.busy = true; a.hidden = true; if (!this.asleep) a.express('surprised', 0.7); a.panda.steady = true; a.panda.grounded = false;
     a.panda.to(this.poseOf(a), { sec: 0.7 }); this.unhush = ui.hush(); bus.emit('sfx', { name: 'hug', panda: a.id }); this.changed();
   }
   stop() { const a = this.actor; if (!a || this.phase !== 'hold') return; this.phase = 'close'; this.tell(); if (!this.asleep) { a.panda.to('sit', { sec: 0.6 }); a.express('happy', 2.6); } this.changed(); }
-  private tell() { if (this.told || !this.actor) return; this.told = true; bus.emit('hugged', { panda: this.actor.id }); }
+  private tell() { if (this.told || !this.actor) return; this.told = true; bus.emit('hugged', { panda: this.actor.id }); if (this.asleep) this.lulled(); }
+  /** 품에서 잠들었다(자던 아기를 안았으면 그대로 재워 준 것이다) */
+  private lulled() { if (this.slept || !this.actor) return; this.slept = true; bus.emit('lulled', { panda: this.actor.id }); }
   private finish() {
     const a = this.actor!, w = this.w; if (this.plain) { a.panda.swapParts(this.plain.parts, this.plain.poses).dispose(); this.plain = null; this.fine = null; }
     a.hidden = false; a.panda.steady = false; a.panda.grounded = true; a.panda.mood = a.panda.dna.mood; a.panda.clearExpress(); w.busy = false; w.covered = false; this.actor = null; this.unhush?.(); this.unhush = null; const nap = this.asleep;
@@ -53,12 +55,12 @@ export class Hug {
   private stroke(t: Touch) {
     const a = this.actor; if (!a) return; const d = Math.hypot(t.sx - this.lx, t.sy - this.ly); this.lx = t.sx; this.ly = t.sy; this.reach(t); if (t.moved < HAND.rubStart) return; this.rub = true; const q = this.local(t), zone = a.newborn ? 'back' : a.panda.hit(q.x, q.y, 30); if (!zone) return;
     const h = a.panda.headPoint(), fav = zone === petSpot(a); a.panda.stroke(clamp((q.x - h.x) / 90, -1, 1), clamp((q.y - h.y) / 90, -1, 1), zone === 'belly'); const r = this.meter.add(Math.min(d, 60), fav);
-    if (this.asleep) { if (r.heart) this.hearts(1); if (r.petted) bus.emit('petted', { panda: a.id, zone, favorite: fav }); return; } petResponse(a, zone, r, fav, (n) => this.hearts(n));
+    if (this.asleep) { if (r.heart) this.hearts(1); if (r.petted) bus.emit('petted', { panda: a.id, zone, favorite: fav }); if (r.found) bus.emit('soothed', { panda: a.id }); return; } petResponse(a, zone, r, fav, (n) => this.hearts(n));
   }
   private pat(t: Touch) {
     const a = this.actor; if (!a || this.phase !== 'hold') return; this.reach(t); this.hand.down = 1; a.panda.pat(a.age < 2 ? 1 : 0.7); this.pats++; bus.emit('sfx', { name: 'pat', panda: a.id }); if (this.pats % 2 === 0) this.hearts(1);
     if (this.asleep || a.newborn) { if (a.newborn && this.pats % 3 === 1) a.panda.react('squeak'); return; }
-    const left = HAND.patsToSleep - this.pats; if (a.age < 2 && left <= 0) { this.asleep = true; a.express('asleep', 1e6); a.panda.mood = 'asleep'; bus.emit('sfx', { name: 'sleep', panda: a.id }); this.changed(); } else a.express(a.age < 2 ? (left < 2 ? 'sleepy' : left < 4 ? 'yawn' : this.pats % 2 ? 'soothed' : 'happy') : (['tender', 'bliss', 'soothed'] as const)[this.pats % 3], a.age < 2 && left < 4 ? 2.4 : 1.8);
+    const left = HAND.patsToSleep - this.pats; if (a.age < 2 && left <= 0) { this.asleep = true; a.express('asleep', 1e6); a.panda.mood = 'asleep'; bus.emit('sfx', { name: 'sleep', panda: a.id }); this.lulled(); this.changed(); } else a.express(a.age < 2 ? (left < 2 ? 'sleepy' : left < 4 ? 'yawn' : this.pats % 2 ? 'soothed' : 'happy') : (['tender', 'bliss', 'soothed'] as const)[this.pats % 3], a.age < 2 && left < 4 ? 2.4 : 1.8);
   }
   private bits: { x: number; y: number; t: number; k: number; s: number; id: string }[] = [];
   private hearts(n: number) { const h = this.hand, { w } = this.w.camera, u = clamp(w / 600, 0.75, 1.3); for (let i = 0; i < n; i++) this.bits.push({ x: h.x + (Math.random() - 0.5) * 90 * u, y: h.y - 30 * u, t: -i * 0.14, k: (1 + Math.random() * 0.6) * u, s: Math.random() * 6, id: 'heart' }); }

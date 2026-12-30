@@ -21,7 +21,7 @@ export class Camera {
   get moon() { const { w, h, inset: i } = this; return h > w ? (w < 600 ? { x: 36, y: i.top + 90, r: 21 } : { x: w * 0.2, y: i.top + 128, r: 38 }) : { x: i.gap, y: i.top + (h < 480 ? 24 : 32), r: h < 480 ? 19 : 25 }; }
   /** 도구 줄·쟁반만의 높이(px) */
   bar = 0;
-  setFloor(px: number, now = false) { this.bar = px; const tall = this.h > this.w, top = tall && this.w < 600 ? 122 : 64, slack = this.h - top - px - (VIEW.stage + (tall ? 0 : VIEW.house)) * this.base; // 쟁반이 열리면 틈부터 줄여 뒷줄 귀와 지붕이 잘리지 않게 한다
+  setFloor(px: number, now = false) { this.bar = px; const tall = this.h > this.w, top = tall ? 122 : 64, slack = this.h - top - px - (VIEW.stage + (tall ? 0 : VIEW.house)) * this.base; // 쟁반이 열리면 틈부터 줄여 뒷줄 귀와 지붕이 잘리지 않게 한다
     this.floorGoal = clamp(px + VIEW.floorGap + clamp(slack * 0.6, 0, VIEW.floorAir), VIEW.floorMin, Math.max(VIEW.floorMin, this.h * VIEW.floorMax)); if (now) this.floor = this.floorGoal; if (now && !this.home) this.settle(); }
   resize(w: number, h: number, dpr: number) { this.w = w; this.h = h; this.dpr = dpr; this.base = baseZoom(w, h); if (!this.home) { this.zoom = this.base; this.settle(); } else { this.home = null; this.close = null; this.zoom = this.base; this.settle(); } }
   get viewW() { return this.w / this.zoom; }

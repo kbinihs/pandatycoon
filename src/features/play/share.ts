@@ -20,10 +20,13 @@ let last: { id: PandaId; t: number } | null = null;
 export const choose = (w: World, id: PandaId | null) => { last = id ? { id, t: w.t } : null; };
 export const chosen = (w: World): Actor | null => { if (!last || w.t - last.t > PLAY.chosenFor) return null; const a = w.actor(last.id); return a && canPlay(a) ? a : null; };
 
-/** 기구를 눌렀다. 고른 판다가 있으면 그 판다가, 없으면 가까운 판다가 간다. 다른 판다가 타고 있으면 옆에서 기다린다 */
+/** 오늘 이 기구를 타고 싶다고 부탁한 판다(지금 갈 수 있으면) */
+let asking: { panda: PandaId; toy: string }[] = []; bus.on('wantedRide', (l) => { asking = l; });
+const asker = (w: World, toy: ToyId): Actor | null => { for (const q of asking) { const a = q.toy === toy ? w.actor(q.panda) : null; if (a && canPlay(a) && a.brain.free(PRIO.asked)) return a; } return null; };
+/** 기구를 눌렀다. 고른 판다가 있으면 그 판다가, 없으면 부탁한 판다가, 그다음은 가까운 판다가 간다. 다른 판다가 타고 있으면 옆에서 기다린다 */
 export function sendTo(w: World, item: Placed, who: Actor | null = chosen(w)): Actor | null {
   if (!item.def.use) return null; const toy = item.def.id as ToyId;
-  const a = who ?? w.actors.filter((o) => canPlay(o) && o !== item.user && o.brain.free(PRIO.asked)).map((o) => ({ o, s: errand(playerOf(o), toy, o.distance(item.slot)) })).sort((p, q) => p.s - q.s)[0]?.o ?? null;
+  const a = who ?? asker(w, toy) ?? w.actors.filter((o) => canPlay(o) && o !== item.user && o.brain.free(PRIO.asked)).map((o) => ({ o, s: errand(playerOf(o), toy, o.distance(item.slot)) })).sort((p, q) => p.s - q.s)[0]?.o ?? null;
   if (!a) { cheerOn(item); return null; } choose(w, null); if (a === item.user) { cheerOn(item); return a; }
   a.panda.perk(); a.say(item.def.icon, 1.8); sfx('pop', a); w.touched(a); void a.brain.perform('ride:' + toy, waitTurn(a, item, w), PRIO.asked); return a;
 }
