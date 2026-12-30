@@ -118,6 +118,7 @@ export class Scene {
   drawHouse(ctx: Ctx) { this.houseLayer().draw(ctx); }
   drawDining(ctx: Ctx) { this.dining.draw(ctx); }
   drawFront(ctx: Ctx) { this.front.draw(ctx); }
+  /** 달이 드러난 정도 0~1. 쟁반이 열려 마을이 올라오면 언덕 아래로 지고, 판다 얼굴에 겹치면 숨는다 */ private moonUp = 1;
   /** 해질녘과 밤의 빛깔을 전체에 입히고 창에 불을 켠다 */
   drawLight(ctx: Ctx, light: Light, free: (x: number, y: number) => boolean, moon: { x: number; y: number; r: number }) {
     const { dusk, night } = light; if (dusk + night < 0.01) return; const c = ctx.canvas;
@@ -125,8 +126,8 @@ export class Scene {
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgb(${mul(0)},${mul(1)},${mul(2)})`; ctx.fillRect(0, 0, c.width, c.height); ctx.restore();
     const glow = clamp(dusk * 0.5 + night), H = Scene.HOUSE; if (glow > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const x of [-76, 76]) if (free(H.x + x, H.y - 72)) puff(ctx, H.x + x, H.y - 72, 46, 46, [255, 190, 96], 0.6 * glow, 0, 0.2); if (free(H.x, H.y - 50)) puff(ctx, H.x, H.y - 40, 70, 90, [255, 176, 92], 0.42 * glow); ctx.restore(); }
     if (light.night > 0.05) { // 달은 화면에 붙어 있고, 지붕 뒤로는 숨는다
-      const { x, y, r } = moon; ctx.save(); ctx.beginPath(); ctx.rect(x - 400, y - 400, 800, 800); [[-152, -138], [-128, -170], [-92, -214], [-46, -254], [0, -270], [46, -254], [62, -262], [92, -262], [92, -214], [128, -170], [152, -138], [152, 0], [-152, 0]].forEach(([u, v], i) => (i ? ctx.lineTo(H.x + u, H.y + v) : ctx.moveTo(H.x + u, H.y + v))); ctx.closePath(); ctx.clip('evenodd');
-      ctx.globalAlpha = light.night; puff(ctx, x, y, r * 3, r * 3, [255, 240, 196], 0.4); ctx.fillStyle = 'rgb(255,246,216)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.restore(); }
+      const { x, y, r } = moon, clear = y + r < 440 && [[0, 0], [-1.2, 0], [1.2, 0], [0, 1.2], [0, -1.2]].every(([u, v]) => free(x + u * r, y + v * r)); this.moonUp += ((clear ? 1 : 0) - this.moonUp) * 0.1; if (this.moonUp > 0.02) { ctx.save(); ctx.beginPath(); ctx.rect(x - 400, y - 400, 800, 800); [[-152, -138], [-128, -170], [-92, -214], [-46, -254], [0, -270], [46, -254], [62, -262], [92, -262], [92, -214], [128, -170], [152, -138], [152, 0], [-152, 0]].forEach(([u, v], i) => (i ? ctx.lineTo(H.x + u, H.y + v) : ctx.moveTo(H.x + u, H.y + v))); ctx.closePath(); ctx.clip('evenodd');
+      ctx.globalAlpha = light.night * this.moonUp; puff(ctx, x, y, r * 3, r * 3, [255, 240, 196], 0.4); ctx.fillStyle = 'rgb(255,246,216)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.restore(); } }
   }
   get bytes() { let n = 0; for (const l of [this.sky?.day, this.sky?.dusk, this.sky?.night, this.hills, this.ground, ...(this.grove?.layers ?? []), this.front, this.dining, ...this.clouds, ...this.house.values()]) if (l) n += l.c.width * l.c.height * 4; if (this.back) n += this.back.c.width * this.back.c.height * 4; return n; }
 }

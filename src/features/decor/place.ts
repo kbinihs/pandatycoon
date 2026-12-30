@@ -25,7 +25,7 @@ export function putAway(id: GoodId) { const s = slotOf(game.state.placed, id); i
 /** 새 물건이 생겼다! 다들 쳐다보고, 제일 씩씩한 판다가 달려가 먼저 써 본다. 누누는 멀찍이서 본다 */
 function welcome(w: World, p: Placed) {
   const toy = p.def.id as ToyId, all = w.actors.filter((a) => canPlay(a) && !a.asleep); for (const a of all) { a.lookAt(p.slot.x, p.slot.y - 80, 3); if (a.brain.free(PRIO.asked)) { a.panda.perk(); a.express('surprised', 1.1); } if (a.id === 'gom' && Math.random() < 0.7) a.say('question', 2.4); }
-  const first = all.filter((a) => a.brain.free(PRIO.asked) && !a.attending).sort((a, b) => errand(playerOf(a), toy, a.distance(p.slot)) - a.temper.bold * 330 - errand(playerOf(b), toy, b.distance(p.slot)) + b.temper.bold * 330)[0]; if (first) { choose(w, null); setTimeout(() => sendTo(w, p, first), 500); }
+  const first = all.filter((a) => a.brain.free(PRIO.asked) && !a.attending).sort((a, b) => errand(playerOf(a), toy, a.distance(p.slot)) - a.temper.bold * 330 - errand(playerOf(b), toy, b.distance(p.slot)) + b.temper.bold * 330)[0]; if (first) { choose(w, null); setTimeout(() => { sendTo(w, p, first); w.camera.panTo(p.slot.x); }, 500); }
 }
 
 // ---------- 지붕 ----------

@@ -15,7 +15,7 @@ const itemAt = (t: Touch): Placed | null => rides().filter((p) => { const [w, h]
 
 function pickToy(id: ToyId) {
   toy = id; changed(); if (id === 'ball') { ball.offer(); ui.say('판다를 누르면 공이 굴러가요'); return; } if (id === 'bubble') { ui.say('아무 데나 눌러 보세요'); return; }
-  const item = rides().find((p) => p.def.id === id); toy = 'ball'; if (!item) return; world.camera.panTo(item.slot.x); if (!sendTo(world, item)) ui.say('지금은 모두 바빠요'); ui.pick(null); // 쟁반을 치워야 타는 모습이 잘 보인다
+  const item = rides().find((p) => p.def.id === id); toy = 'ball'; if (!item) return; if (!sendTo(world, item)) ui.say('지금은 모두 바빠요'); world.camera.panTo(item.slot.x); ui.pick(null); // 쟁반을 치워야 타는 모습이 잘 보인다
 }
 function ToyBox() {
   useGame(); const now = useToy(), list: ToyId[] = ['ball', 'bubble', ...rides().map((p) => p.def.id as ToyId)];
