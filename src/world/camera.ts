@@ -1,4 +1,4 @@
-// camera.ts — 세로 화면에서는 마을의 일부를 크게, 가로 화면에서는 마을을 거의 다 보여 준다. 앞줄 판다의 발이 늘 도구 줄 바로 위에 오게 맞춘다.
+// camera.ts — 세로 화면에서는 마을의 일부를 크게, 가로 화면에서는 마을의 4분의 3쯤을 보여 준다. 앞줄 판다의 발이 늘 도구 줄 바로 위에 오게 맞춘다.
 import { VIEW } from '../game/tuning';
 import { clamp, smooth } from '../panda/paint';
 import { PAINTED, WORLD } from './layout';
@@ -25,7 +25,7 @@ export class Camera {
     this.floorGoal = clamp(px + VIEW.floorGap + clamp(slack * 0.6, 0, VIEW.floorAir), VIEW.floorMin, Math.max(VIEW.floorMin, this.h * VIEW.floorMax)); if (now) this.floor = this.floorGoal; if (now && !this.home) this.settle(); }
   resize(w: number, h: number, dpr: number) { this.w = w; this.h = h; this.dpr = dpr; this.base = baseZoom(w, h); if (!this.home) { this.zoom = this.base; this.settle(); } else { this.home = null; this.close = null; this.zoom = this.base; this.settle(); } }
   get viewW() { return this.w / this.zoom; }
-  /** 옆으로 밀 수 있는지(세로 화면) */
+  /** 옆으로 밀 수 있는지. 마을이 한눈에 다 들어오면(가로 아이폰) 밀지 않는다 */
   get pannable() { return this.w / this.base < WORLD.w - 4; }
   get closeUp() { return !!this.home; }
   private limit(x: number) { const half = this.w / this.base / 2; return half * 2 >= WORLD.w ? WORLD.w / 2 : clamp(x, half, WORLD.w - half); }
