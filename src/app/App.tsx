@@ -38,8 +38,12 @@ function HoldButton({ onHold }: { onHold(): void }) {
 
 // ---------- 아래쪽 ----------
 function ToolBar() {
-  const r = useRegistry(), ui = useUi(), tools = r.tools, now = tools.find((t) => t.id === ui.tool), close = () => ui.pick(null);
-  return <>{now?.window && <now.window close={close} />}<footer class="bottom-bar">{now?.tray && <now.tray close={close} />}{tools.length > 0 && <nav class="tools">{tools.map((t) => <Button key={t.id} class={`tool ${ui.tool === t.id ? 'on' : ''}`} aria-pressed={ui.tool === t.id} onTap={() => ui.pick(t.id)}><Icon id={t.icon} size={50} /><span>{t.label}</span></Button>)}</nav>}</footer></>;
+  const r = useRegistry(), ui = useUi(), tools = r.tools, bar = useRef<HTMLElement>(null);
+  useEffect(() => { // 도구 줄과 쟁반의 높이를 카메라에 알려 준다. 판다가 가리지 않게 마을이 비켜선다
+    const el = bar.current!, tell = (now = false) => ui.world.camera.setFloor(el.offsetHeight ? innerHeight - el.offsetTop : 0, now); tell(true); const o = new ResizeObserver(() => tell()); o.observe(el); return () => o.disconnect();
+  }, []);
+  const now = tools.find((t) => t.id === ui.tool), close = () => ui.pick(null);
+  return <>{now?.window && <now.window close={close} />}<footer class="bottom-bar" ref={bar}>{now?.tray && <now.tray close={close} />}{tools.length > 0 && <nav class="tools">{tools.map((t) => <Button key={t.id} class={`tool ${ui.tool === t.id ? 'on' : ''}`} aria-pressed={ui.tool === t.id} onTap={() => ui.pick(t.id)}><Icon id={t.icon} size={50} /><span>{t.label}</span></Button>)}</nav>}</footer></>;
 }
 
 // ---------- 첫 화면들 ----------

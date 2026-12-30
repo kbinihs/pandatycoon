@@ -1,7 +1,7 @@
 // scene.ts — 수채화 마을 마당. 큰 그림은 한 번만 굽고, 화면에 맞춘 결과를 다시 쓴다.
 import { bake, css, lerp, puff, rng, spline, ellipse, clamp, type Ctx, type Pt, type RGB, type BakeOpts } from '../panda/paint';
 import { box, brush, COLOR as C, leaf, prop } from './art';
-import { SLOTS, SPOTS, WORLD } from './layout';
+import { PAINTED, SLOTS, SPOTS, WORLD } from './layout';
 
 const canvas = (w: number, h: number) => Object.assign(document.createElement('canvas'), { width: Math.ceil(w), height: Math.ceil(h) });
 class Layer { // 마을 좌표 상자를 덮는 그림 한 장
@@ -10,7 +10,7 @@ class Layer { // 마을 좌표 상자를 덮는 그림 한 장
   draw(ctx: Ctx) { ctx.drawImage(this.c, this.x, this.y, this.w, this.h); }
 }
 export interface Light { dusk: number; night: number }
-const X0 = -240, X1 = WORLD.w + 240, W = X1 - X0;
+const X0 = PAINTED.x0, X1 = PAINTED.x1, W = X1 - X0;
 
 export class Scene {
   private sky!: { day: Layer; dusk?: Layer; night?: Layer }; private hills!: Layer; private ground!: Layer; private grove!: Layer; private front!: Layer; private clouds: Layer[] = [];
@@ -20,7 +20,7 @@ export class Scene {
 
   /** 한 조각씩 굽는다. for (const _ of scene.build(res)) 사이마다 화면을 그릴 수 있다. res = 화면 배율 × 화소 배율 */
   *build(res: number): Generator<string> {
-    const r = rng(3), gy = WORLD.horizon, B = WORLD.bottom + 60, soft = clamp(res * 0.4, 0.4, 0.8), fine = clamp(res, 1, 2);
+    const r = rng(3), gy = WORLD.horizon, B = PAINTED.bottom, soft = clamp(res * 0.4, 0.4, 0.8), fine = clamp(res, 1, 2);
     const wet = (g: Ctx, pts: Pt[], base: RGB, k: number, o: Partial<BakeOpts> = {}) => bake({ shapes: [spline(pts, 8)], base, res: k, vol: 0, wash: 1.3, rim: 0.7, strokes: 0.04, strokeLen: 30, flow: () => 0.1, rimTint: [0.93, 0.94, 0.88], ...o }).draw(g);
     const skyTop = -120, skyH = gy + 60 - skyTop, full: Pt[] = [[X0 - 20, skyTop - 20], [WORLD.w / 2, skyTop - 24], [X1 + 20, skyTop - 20], [X1 + 20, gy + 80], [WORLD.w / 2, gy + 84], [X0 - 20, gy + 80]];
     const sky = (base: RGB, paint: (q: Ctx) => void) => { const l = new Layer(X0, skyTop, W, skyH, soft); wet(l.g, full, base, soft, { seed: 1, paint }); return l; };
@@ -39,20 +39,20 @@ export class Scene {
       while (y > top) { const ny = y - seg, nx = x + bend * ((gy - ny) / 500) ** 2; g.strokeStyle = css(col, a); g.lineWidth = 9 * k; g.beginPath(); g.moveTo(px, y - 1.5); g.lineTo(nx, ny + 1.5); g.stroke(); g.strokeStyle = `rgba(255,255,240,${0.22 * a})`; g.lineWidth = 2.4 * k; g.beginPath(); g.moveTo(px - 2 * k, y - 4); g.lineTo(nx - 2 * k, ny + 4); g.stroke();
         if (r() < 0.62) for (let i = 0; i < 4; i++) { const q = (r() < 0.5 ? 0.45 : 2.7) + (r() - 0.5) * 0.9, L = (24 + r() * 20) * k; g.fillStyle = css([128 + r() * 34, 172 + r() * 22, 104 + r() * 16], a * 0.75); g.beginPath(); g.ellipse(nx + Math.cos(q) * L * 0.6, ny + Math.sin(q) * L * 0.6, L * 0.55, 4 * k, q, 0, 7); g.fill(); } y = ny; px = nx; }
     };
-    for (let i = 0; i < 15; i++) stalk(lerp(X0, 235, (i + r() * 0.8) / 15), 0.72 + r() * 0.2, 1); for (let i = 0; i < 9; i++) stalk(lerp(1105, X1, (i + r() * 0.8) / 9), 0.72 + r() * 0.2, 1);
-    for (let i = 0; i < 9; i++) stalk(lerp(X0, 170, (i + r() * 0.7) / 9), 1 + r() * 0.3, 0); for (let i = 0; i < 5; i++) stalk(lerp(1175, X1, (i + r() * 0.7) / 5), 1 + r() * 0.3, 0); yield 'grove';
+    for (let i = 0; i < 11; i++) stalk(lerp(X0, 235, (i + r() * 0.8) / 11), 0.72 + r() * 0.2, 1); for (let i = 0; i < 6; i++) stalk(lerp(1105, X1, (i + r() * 0.8) / 6), 0.72 + r() * 0.2, 1);
+    for (let i = 0; i < 6; i++) stalk(lerp(X0, 170, (i + r() * 0.7) / 6), 1 + r() * 0.3, 0); for (let i = 0; i < 3; i++) stalk(lerp(1175, X1, (i + r() * 0.7) / 3), 1 + r() * 0.3, 0); yield 'grove';
 
     // 풀밭
     const gl = (this.ground = new Layer(X0, gy - 30, W, B - gy + 30, Math.min(fine, 1.6)));
     wet(gl.g, [[X0 - 30, B + 30], [X0 - 30, gy + 8], [170, gy - 14], [560, gy + 8], [900, gy - 12], [X1 + 30, gy + 6], [X1 + 30, B + 30], [w / 2, B + 40]], [198, 216, 162], 0.7, { seed: 3, paint: (q) => {
-      puff(q, w / 2, B, w * 0.8, 210, [172, 198, 136], 0.8); puff(q, 640, 690, 330, 100, [222, 226, 178], 0.9); puff(q, 292, 628, 170, 58, [216, 206, 164], 0.75);
+      puff(q, w / 2, B, w * 0.8, 260, [172, 198, 136], 0.8); puff(q, 640, 690, 330, 100, [222, 226, 178], 0.9); puff(q, 292, 628, 170, 58, [216, 206, 164], 0.75);
       for (const [x, y, a, b] of [[868, 566, 70, 26], [840, 596, 76, 26], [796, 628, 90, 28], [736, 662, 104, 30], [560, 668, 120, 26], [440, 648, 100, 24]] as const) puff(q, x, y, a, b, [226, 210, 168], 0.62); // 집에서 마당으로 난 오솔길
     } }); yield 'ground';
     const q = gl.g; for (const s of SLOTS) { puff(q, s.x, s.y - 4, 84 * s.k, 24 * s.k, [226, 210, 170], 0.85); for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2 + 0.3; q.save(); q.translate(s.x + Math.cos(a) * 74 * s.k, s.y - 4 + Math.sin(a) * 17 * s.k); q.scale(0.9 + (i % 4) * 0.12, 0.8); brush(q, 'peb' + (i % 3), () => ellipse(0, 0, 5.5 + (i % 3), 4), [222, 214, 200], { line: 0.25 }); q.restore(); } }
     // 언덕 앞 둥근 덤불
     for (const [i, x, y, k] of [[0, 300, 474, 0.9], [1, 362, 480, 1.15], [2, 432, 474, 0.8], [1, 668, 474, 0.85], [0, 722, 482, 1.1], [2, 1064, 486, 1.05], [0, 1122, 494, 0.8]] as const) { puff(q, x, y + 2, 52 * k, 9 * k, [120, 140, 100], 0.4); q.save(); q.translate(x, y); q.scale(k, k); brush(q, 'bush' + i, () => spline(Array.from({ length: 18 }, (_, j): Pt => { const a = (j / 18) * Math.PI * 2, b = 1 + 0.1 * Math.sin(a * 5 + i * 2); return [Math.cos(a) * 44 * b, -20 + Math.sin(a) * (Math.sin(a) > 0 ? 21 : 30) * b]; }), 2), i === 1 ? [168, 200, 140] : i ? [186, 208, 146] : [158, 192, 138], { line: 0.2, vol: 1, strokes: 0.9, strokeLen: 9 }); if (i < 2) for (const [u, v] of [[-20, -30], [4, -40], [22, -24], [-4, -18]]) { q.fillStyle = css(i ? [255, 244, 226] : [246, 196, 182], 0.95); q.beginPath(); q.arc(u, v, 3.4, 0, 7); q.fill(); } q.restore(); }
-    this.meadow(q, r, gy + 26, B - 70, 210, 44); yield 'grass';
-    this.front = new Layer(X0, 790, W, 170, Math.min(fine, 1.4)); this.meadow(this.front.g, r, 846, B - 14, 150, 34, 1.5); yield 'front';
+    this.meadow(q, r, gy + 26, WORLD.bottom + 20, 190, 40); yield 'grass';
+    this.front = new Layer(X0, 790, W, 170, Math.min(fine, 1.4)); this.meadow(this.front.g, r, 846, WORLD.bottom + 44, 128, 30, 1.5); yield 'front';
 
     this.dining = new Layer(SPOTS.dining.x - 120, SPOTS.dining.y - 130, 240, 160, fine); this.paintDining(this.dining.g, fine); yield 'dining';
     this.houseRes = fine; this.houseLayer(); yield 'house';

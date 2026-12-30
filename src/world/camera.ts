@@ -1,31 +1,42 @@
-// camera.ts — 세로 화면에서는 마을의 일부를 크게, 가로 화면에서는 마을 전체를 보여 준다.
+// camera.ts — 세로 화면에서는 마을의 일부를 크게, 가로 화면에서는 마을을 거의 다 보여 준다. 앞줄 판다의 발이 늘 도구 줄 바로 위에 오게 맞춘다.
+import { VIEW } from '../game/tuning';
 import { clamp, smooth } from '../panda/paint';
-import { WORLD } from './layout';
+import { PAINTED, WORLD } from './layout';
 
-export const baseZoom = (w: number, h: number) => (h > w ? h / 800 : Math.max(Math.min(w / WORLD.w, h / 560), h / 900));
+/** 화면 크기에 맞는 기본 배율 */
+export function baseZoom(w: number, h: number) {
+  const units = h > w ? Math.max(300, VIEW.tall + (w - 390) * VIEW.tallPer) : VIEW.wide, bars = h > w ? (w < 600 ? 230 : 190) : h < 480 ? 90 : 170;
+  return Math.max(Math.min(w / units, (h - bars) / VIEW.stage), w / (PAINTED.x1 - PAINTED.x0));
+}
 interface Pose { x: number; y: number; z: number }
 export class Camera {
   w = 1; h = 1; dpr = 1; x = WORLD.w / 2; y = 500; zoom = 1; base = 1;
   private vx = 0; private goalX: number | null = null; private close: { from: Pose; to: Pose; t: number; sec: number; back: boolean } | null = null; private home: Pose | null = null;
+  /** 아래쪽 도구 줄·쟁반이 가리는 높이(px). 발이 그 바로 위에 오도록 마을이 부드럽게 오르내린다 */
+  floor = VIEW.floorMin; private floorGoal = VIEW.floorMin;
+  setFloor(px: number, now = false) { this.floorGoal = clamp(px + VIEW.floorGap, VIEW.floorMin, Math.max(VIEW.floorMin, this.h * VIEW.floorMax)); if (now) this.floor = this.floorGoal; if (now && !this.home) this.settle(); }
   resize(w: number, h: number, dpr: number) { this.w = w; this.h = h; this.dpr = dpr; this.base = baseZoom(w, h); if (!this.home) { this.zoom = this.base; this.settle(); } else { this.home = null; this.close = null; this.zoom = this.base; this.settle(); } }
   get viewW() { return this.w / this.zoom; }
   /** 옆으로 밀 수 있는지(세로 화면) */
   get pannable() { return this.w / this.base < WORLD.w - 4; }
   get closeUp() { return !!this.home; }
   private limit(x: number) { const half = this.w / this.base / 2; return half * 2 >= WORLD.w ? WORLD.w / 2 : clamp(x, half, WORLD.w - half); }
-  private settle() { this.x = this.limit(this.x); this.y = WORLD.bottom - this.h / this.base / 2; }
+  private settle() { this.x = this.limit(this.x); this.y = this.groundY; }
+  private get groundY() { return VIEW.foot - (this.h / 2 - this.floor) / this.base; }
   drag(dxPx: number) { if (this.home || !this.pannable) return; this.goalX = null; this.x = this.limit(this.x - dxPx / this.zoom); }
   fling(vPx: number) { if (!this.home && this.pannable) this.vx = clamp(-vPx / this.zoom, -1800, 1800); }
   stop() { this.vx = 0; }
   /** 옆으로 부드럽게 옮겨 (x)를 보여 준다 */
   panTo(x: number, now = false) { if (now) { this.x = this.limit(x); this.goalX = null; } else this.goalX = this.limit(x); this.vx = 0; }
+  /** (x)가 화면 안쪽에 머물 만큼만 옮긴다 */
+  keep(x: number, margin: number) { if (this.home || !this.pannable) return; const half = Math.max(10, this.viewW / 2 - margin), to = clamp(this.goalX ?? this.x, x - half, x + half); if (Math.abs(to - (this.goalX ?? this.x)) > 1) { this.goalX = this.limit(to); this.vx = 0; } }
   /** 지금 화면 안에 보이는 곳인지 */
   sees(x: number, margin = 0) { const half = this.viewW / 2; return x > this.x - half + margin && x < this.x + half - margin; }
   /** 가까이 당기기. release 로 돌아온다 */
   focus(x: number, y: number, zoom: number, sec = 0.9) { this.home ??= { x: this.x, y: this.y, z: this.zoom }; this.close = { from: { x: this.x, y: this.y, z: this.zoom }, to: { x, y, z: zoom }, t: 0, sec, back: false }; }
   release(sec = 0.8) { if (this.home) this.close = { from: { x: this.x, y: this.y, z: this.zoom }, to: this.home, t: 0, sec, back: true }; }
   update(dt: number) {
-    const c = this.close;
+    const c = this.close; if (Math.abs(this.floorGoal - this.floor) > 0.3) { this.floor += (this.floorGoal - this.floor) * (1 - Math.exp(-dt * 9)); if (!this.home) this.y = this.groundY; else this.home.y = this.groundY; } else if (this.floor !== this.floorGoal) { this.floor = this.floorGoal; if (!this.home) this.y = this.groundY; }
     if (c) { c.t = Math.min(1, c.t + dt / c.sec); const e = smooth(0, 1, c.t); this.x = c.from.x + (c.to.x - c.from.x) * e; this.y = c.from.y + (c.to.y - c.from.y) * e; this.zoom = c.from.z * (c.to.z / c.from.z) ** e; if (c.t >= 1) { this.close = null; if (c.back) { this.home = null; this.zoom = this.base; this.settle(); } } return; }
     if (this.home) return;
     if (this.goalX !== null) { this.x += (this.goalX - this.x) * (1 - Math.exp(-dt * 4.5)); if (Math.abs(this.goalX - this.x) < 0.5) { this.x = this.goalX; this.goalX = null; } }

@@ -1,9 +1,11 @@
 // layout.ts — 마을의 자리. 단위는 "마을 단위"이고 마을 폭이 1200이다.
 import { clamp, lerp } from '../panda/paint';
 
-export const WORLD = { w: 1200, /** 화면 아래 끝이 닿는 높이 */ bottom: 920, horizon: 452 };
+export const WORLD = { w: 1200, /** 풀밭의 앞쪽 끝(도구 줄에 가려지는 언저리) */ bottom: 920, horizon: 452 };
+/** 그려 둔 배경의 왼쪽·오른쪽·아래 끝 */
+export const PAINTED = { x0: -90, x1: WORLD.w + 90, bottom: 1062 };
 /** 판다가 걸어 다니는 땅 */
-export const GROUND = { x0: 70, x1: 1130, y0: 575, y1: 785 };
+export const GROUND = { x0: 70, x1: 1130, y0: 575, y1: 800 };
 /** 판다의 그림 크기. 멀리 있을수록 작다 */
 export const PANDA_SIZE = 0.62;
 export const depth = (y: number) => lerp(0.88, 1.1, clamp((y - 560) / 240));
