@@ -44,8 +44,8 @@ export const tooYoung = (a: Actor) => !game.can(a.id, 'ride');
 export function audience(a: Actor, item: Placed, w: World, chance = 0.5, laugh = 0) {
   if (Math.random() > chance) return; const o = pick(w.others(a).filter((b) => b.brain.free(PRIO.social) && !b.attending && !b.asleep && b.canWalk && b.distance(item.slot) < 420)); if (!o) return;
   void o.brain.perform('watch', function* (): Script {
-    const side = o.x < item.slot.x ? -1 : 1, x = item.slot.x + side * rand(170, 215); if (o.distance({ x, y: item.slot.y + 46 }) > 60) yield* o.walkTo(clamp(x, GROUND.x0, GROUND.x1), item.slot.y + 46, { run: 0.3 }); yield* o.pose('sit', { sec: 0.4 }); let t = 0, told = false;
-    while (item.user && t < 16) { const dt = yield; t += dt; o.lookAt(item.user.head.x, item.user.head.y, 0.4); if (Math.random() < dt * 0.25) o.express(o.temper.bold < 0.2 ? 'curious' : 'cheery', 1.6); if (!told && laugh && item.data.funny) { told = true; yield* o.react('giggle'); } }
+    const side = o.x < item.slot.x ? -1 : 1, x = item.slot.x + side * rand(170, 215); if (o.distance({ x, y: item.slot.y + 16 }) > 60) yield* o.walkTo(clamp(x, GROUND.x0, GROUND.x1), item.slot.y + 16, { run: 0.3 }); yield* o.pose('sit', { sec: 0.4 }); let t = 0, told = false;
+    while (item.user && t < 16) { const dt = yield; t += dt; if (!item.user) break; o.lookAt(item.user.head.x, item.user.head.y, 0.4); if (Math.random() < dt * 0.25) o.express(o.temper.bold < 0.2 ? 'curious' : 'cheery', 1.6); if (!told && laugh && item.data.funny) { told = true; yield* o.react('giggle'); } }
     if (o.temper.active > 0.6) yield* o.react('cheer');
   }, PRIO.social);
 }

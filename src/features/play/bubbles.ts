@@ -5,7 +5,7 @@ import { soapBubble } from './art';
 import { canPlay, joy, sfx } from './share';
 
 export class Soap implements Entity {
-  gone = false; sortY = 5000; t = 0; private seed = rand(0, 6); private vx = rand(-26, 26); private vy = rand(22, 40); /** 끌려가는 곳(판다의 코, 두 손 사이) */ lure: (() => { x: number; y: number }) | null = null;
+  gone = false; sortY = 5000; t = 0; private seed = rand(0, 6); private vx = rand(-26, 26); private vy = rand(30, 54); /** 끌려가는 곳(판다의 코, 두 손 사이) */ lure: (() => { x: number; y: number }) | null = null;
   constructor(public x: number, public y: number, readonly size: number, delay: number, readonly life: number) { this.t = -delay; }
   get alive() { return this.t > 0.25 && !this.gone; }
   update(dt: number, w: World) {
@@ -27,7 +27,7 @@ export class Bubbles {
   private at(x: number, y: number) { const slack = 16 / this.w.camera.zoom; return this.list.filter((b) => b.alive && Math.hypot(b.x - x, b.y - y) < b.size + slack).sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0]; }
   blow(x: number, y: number, asked = true) {
     const B = PLAY.bubbles, n = Math.min(B.n, B.max - this.list.length); sfx('bubble');
-    for (let i = 0; i < n; i++) { const b = new Soap(x + rand(-16, 16), y - 10 + rand(-8, 8), i === 0 ? rand(26, 32) : rand(12, 24), i * 0.13, rand(...B.life)); this.list.push(b); this.w.entities.push(b); }
+    for (let i = 0; i < n; i++) { const b = new Soap(x + rand(-16, 16), y - 10 + rand(-8, 8), i === 0 ? rand(28, 35) : rand(14, 26), i * 0.13, rand(...B.life)); this.list.push(b); this.w.entities.push(b); }
     for (const a of this.w.actors) if (canPlay(a) && !a.asleep && a.distance({ x, y: clamp(y, 575, 785) }) < 190 + a.temper.active * 210 && a.brain.free(PRIO.asked) && a.brain.doing !== 'bubble') void a.brain.perform('bubble', this.play(a, asked), asked ? PRIO.asked : PRIO.social);
   }
   private near(a: Actor, reach: number) { const h = a.head; return this.list.filter((b) => b.t > 0.4 && b.life - b.t > 1.2 && !b.lure && Math.abs(b.x - h.x) < reach && b.y > h.y - 250 && b.y < h.y + 160).sort((p, q) => Math.hypot(p.x - h.x, p.y - h.y) - Math.hypot(q.x - h.x, q.y - h.y))[0]; }
