@@ -56,3 +56,13 @@ registerFeature({
 ## 확인
 
 `npm run typecheck && npm test && npm run build`. 화면은 `tools/village.cjs`의 `open('phone' | 'tall' | 'wide', { day })`로 띄워 찍는다. 주소 뒤에 `?debug`를 붙이면 `__village`와 `__kit`을 쓸 수 있다.
+
+## 마을을 다듬으며 더해진 것
+
+- `actor.goSit(x, y)`: `walkTo` + `pose('sit')` 대신 쓴다. 걷던 머리 자리로 당겨 앉아 옆 판다 얼굴을 가리지 않는다.
+- `actor.perch = () => ({ x, y, lift }) | null`: 다른 판다나 물건 위에 올라앉기. 매 순간 불러 따라 움직이고, `null`이 오면 폴짝 내려온다. 그만둘 때는 `actor.climbDown()`.
+- `world.touched(actor)`: 화면이 이 판다를 몇 초 따라간다. `camera.panTo`를 부르면 따라가기가 끝난다.
+- `world.crowded(actor)`: 얼굴이 서로 가려진 정도 0~1. `world.freeSpot`은 얼굴을 가리는 자리를 알아서 피한다.
+- `camera.bar`: 아래 도구 줄과 쟁반의 높이(px). 쟁반이 열리면 마을이 알아서 올라간다.
+- 표정 `blank`, `sniff`, `dizzy`, 반응 `bigyawn`, `sneeze`, `hiccup`, `shimmy`, `dizzy`, 포즈 `idle-*`를 `express`·`react`·`pose`에 쓸 수 있다.
+- `?debug`로 열면 속도 표시가 뜬다(자동 시험에서는 `&fps`를 붙여야 보인다). 시험에서 `__behaviors()`로 행동 목록을 꺼낸다.

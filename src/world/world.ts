@@ -142,8 +142,14 @@ export class World {
     const half = c.viewW / 2 + 170; for (const a of this.actors) if (!a.hidden && !a.carrier && Math.abs(a.x - c.x) < half) list.push({ y: a.sortY ?? a.y, draw: () => a.draw(g) });
     list.sort((a, b) => a.y - b.y); for (const d of list) d.draw();
     this.scene.drawFront(g); this.run('over'); this.scene.drawLight(g, this.light, (x, y) => !this.actorAt(x, y)); this.fx.draw(g);
-    for (const a of this.actors) if (a.bubble && !a.hidden && !a.carrier) { const h = a.headTop, right = h.x < c.x + c.viewW / 2 - 100; a.bubble.draw(g, h.x + (right ? 16 : -16), Math.max(h.y - 2, c.y - (c.h / 2 - 110) / c.zoom + 62), 0.85, right); }
+    for (const a of this.actors) if (a.bubble && !a.hidden && !a.carrier) { const b = a.bubble, h = a.head, top = a.headTop.y, q = (b.spot ??= this.bubbleSpot(a)), d = q.right ? 1 : -1; b.draw(g, h.x + d * (16 + q.side * h.r * 0.78), Math.max(top - 2 + q.side * h.r * 0.5, c.y - (c.h / 2 - 110) / c.zoom + 62), 0.85, q.right); }
     g.setTransform(c.dpr, 0, 0, c.dpr, 0, 0); this.run('screen');
+  }
+  /** 말풍선이 다른 판다의 얼굴을 가리지 않는 쪽: 머리 위 오른쪽·왼쪽, 귀 옆 오른쪽·왼쪽 */
+  private bubbleSpot(a: Actor) {
+    const h = a.head, c = this.camera, half = c.viewW / 2; let best = { right: true, side: 0 }, top = 1e9;
+    for (const side of [0, 1]) for (const right of [true, false]) { const d = right ? 1 : -1, x = h.x + d * (42 + side * h.r * 0.78), y = a.headTop.y - 36 + side * h.r * 0.5; let cost = side * 12 + (right ? 0 : 4) + (Math.abs(x - c.x) > half - 34 ? 200 : 0); for (const o of this.others(a)) cost += Math.max(0, o.head.r + 24 - Math.hypot(x - o.head.x, y - o.head.y - o.head.r * 0.1)); if (cost < top) { top = cost; best = { right, side }; } }
+    return best;
   }
   private run(at: string) { for (const h of this.hooks) if (h.at === at) { this.ctx.save(); h.fn(this.ctx, this); this.ctx.restore(); } }
   get bytes() { return { scene: this.scene.bytes, pandas: this.actors.reduce((s, a) => s + a.panda.parts.bytes, 0) }; }

@@ -24,3 +24,12 @@ describe('화면 맞춤', () => {
     expect(c.toWorld(0, h).y).toBeLessThanOrEqual(PAINTED.bottom); expect(c.toWorld(0, 0).x).toBeGreaterThanOrEqual(PAINTED.x0 - 0.5); expect(baseZoom(w, h)).toBeGreaterThan(0.6);
   });
 });
+describe('돌아가는 길', () => {
+  it('아무리 휘어도 끝까지 간다', async () => {
+    const { along } = await import('../src/world/spacing');
+    for (const bend of [160, -160, 70, -35]) for (const to of [{ x: 743, y: 622 }, { x: 300, y: 790 }]) {
+      const from = { x: 850, y: 650 }, p = { ...from }, arc = Math.hypot(to.x - from.x, to.y - from.y, bend * 2.1); let gone = 0, n = 0;
+      while (Math.hypot(to.x - p.x, to.y - p.y) > 3 && n++ < 3000) { const rest = Math.hypot(to.x - p.x, to.y - p.y), aim = rest > 40 && gone < 0.86 ? along(from, to, bend, gone + 0.14) : to, d = Math.hypot(aim.x - p.x, aim.y - p.y) || 1, s = Math.min(rest, 2); gone += s / arc; p.x += ((aim.x - p.x) / d) * s; p.y += ((aim.y - p.y) / d) * s; } expect(n).toBeLessThan(900);
+    }
+  });
+});

@@ -18,7 +18,7 @@ function scatter(w: World) {
 /** 모여 앉을 자리: 큰 판다는 뒷줄, 작은 판다는 도구 줄 바로 위 앞줄. 얼굴이 서로 가리지 않게 */
 function lineup(w: World, nursing: boolean, cx: number) {
   const order = ['mom', 'gom', 'first', 'hu', 'dad'], up = w.actors.filter((a) => !a.newborn && !(nursing && a.role === 'mom')).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)), mom = nursing ? w.actor('mom') : null, r = rng(game.day * 7 + 3);
-  const body = new Map(up.map((a) => [a, { m: a.panda.parts.m, age: a.age, id: a.id }])), spots = arrange([...body.values()], { cx, half: Math.min(w.camera.viewW / 2 - 4, 300), fixed: mom ? [mom.figure({ x: SPOTS.nest.x + 4, y: SPOTS.nest.y - 12 })] : [], rand: r });
+  const body = new Map(up.map((a) => [a, { m: a.panda.parts.m, age: a.age, id: a.id, stay: a.canWalk ? undefined : { x: a.x, y: a.y } }])), spots = arrange([...body.values()], { cx, half: Math.min(w.camera.viewW / 2 - 4, 300), fixed: mom ? [mom.figure({ x: SPOTS.nest.x + 4, y: SPOTS.nest.y - 12 })] : [], rand: r });
   return new Map([...spots].map(([b, s]) => [b.id, s]));
 }
 export function greet(w: World): Promise<void> {

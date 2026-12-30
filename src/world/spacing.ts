@@ -29,9 +29,10 @@ export function cover(front: Figure, back: Figure): number {
 export const clash = (a: Figure, b: Figure) => (a.y >= b.y ? cover(a, b) : cover(b, a));
 
 /** 여럿이 한자리에 모일 때의 자리. 큰 판다는 뒤, 작은 판다는 앞에, 얼굴이 모두 보이고 화면 안에 들게 조금씩 옮겨 가며 찾는다 */
-export function arrange<T extends Body>(list: T[], { cx, half, fixed = [], rand }: { cx: number; half: number; fixed?: Figure[]; rand(): number }): Map<T, Spot> {
+export function arrange<T extends Body & { /** 멀리 못 가는 아기의 지금 자리. 그 언저리에 앉힌다 */ stay?: Spot }>(list: T[], { cx, half, fixed = [], rand }: { cx: number; half: number; fixed?: Figure[]; rand(): number }): Map<T, Spot> {
   const n = list.length, big = (b: Body) => b.age >= 2.4, rows = [list.filter(big), list.filter((b) => !big(b))], want = new Map<T, Spot>();
   rows.forEach((row, r) => row.forEach((b, i) => { const u = row.length > 1 ? i / (row.length - 1) - 0.5 : 0; want.set(b, { x: cx + u * half * (r ? 1.1 : 1.25), y: r ? GROUND.y1 - 12 - (i % 2) * 6 : 622 }); }));
+  for (const b of list) if (b.stay) want.set(b, { x: clamp(b.stay.x, cx - half * 0.7, cx + half * 0.7), y: clamp(b.stay.y, 640, GROUND.y1 - 12) });
   const at = list.map((b) => ({ ...want.get(b)! })), figs = list.map((b, i) => seated(b, at[i]));
   const cost = (i: number, f: Figure, s: Spot) => { const w = want.get(list[i])!; let c = Math.abs(s.y - w.y) * 0.45 + Math.abs(s.x - w.x) * 0.12 + Math.max(0, Math.abs(f.hx - cx) + f.r * 1.05 - half) * 6; for (let j = 0; j < n + fixed.length; j++) if (j !== i) { const g = j < n ? figs[j] : fixed[j - n]; c += clash(f, g) * 900 + Math.max(0, (f.bw + g.bw) * 0.8 - Math.abs(f.bx - g.bx) - Math.abs(f.y - g.y) * 1.2) * 0.5; } return c; };
   for (let t = 0; t < 260 * n; t++) { const i = t % n, step = lerp(120, 10, t / (260 * n)), s = { x: at[i].x + (rand() - 0.5) * 2 * step, y: clamp(at[i].y + (rand() - 0.5) * 2 * step, GROUND.y0 + 12, GROUND.y1 - 4) }, f = seated(list[i], s); if (cost(i, f, s) < cost(i, figs[i], at[i])) { at[i] = s; figs[i] = f; } }

@@ -95,12 +95,12 @@ export class Actor {
   /** (x, y)까지 걸어간다. run 0~1. gap 만큼 못 미쳐 선다. 아직 못 걷는 아기는 콩콩 뛰어간다 */
   *walkTo(x: number, y: number, { run = 0, gap = 0, follow }: { run?: number; gap?: number; /** 움직이는 목표를 따라갈 때 */ follow?: () => Spot } = {}): Script {
     const put = (s: Spot): Spot => ({ x: clamp(s.x, GROUND.x0, GROUND.x1), y: clamp(s.y, GROUND.y0, GROUND.y1) }); let to = put({ x, y }), v = 0, t = 0; const p = this.panda;
-    if (this.newborn) return; this.goal = to; const hops = !this.canWalk, from = { x: this.x, y: this.y }, far = Math.hypot(to.x - from.x, to.y - from.y); let u = 0;
-    const bend = follow || hops ? 0 : detour({ m: p.parts.m, age: this.age }, from, to, this.world.others(this).filter((o) => !o.goal).map((o) => o.figure()));
+    if (this.newborn) return; this.goal = to; const hops = !this.canWalk, from = { x: this.x, y: this.y }, far = Math.hypot(to.x - from.x, to.y - from.y); let u = 0, gone = 0;
+    const bend = follow || hops ? 0 : detour({ m: p.parts.m, age: this.age }, from, to, this.world.others(this).filter((o) => !o.goal).map((o) => o.figure())), arc = Math.hypot(far, bend * 2.1) || 1; // 휜 길의 길이(어림)
     try {
       while (t < 40) {
         if (follow) this.goal = to = put(follow()); const rest = Math.hypot(to.x - this.x, to.y - this.y), left = rest - gap; if (left < 3) break;
-        const aim = bend && rest > 40 ? along(from, to, bend, Math.min(1, 1 - rest / far + 0.14)) : to, dx = aim.x - this.x, dy = aim.y - this.y, d = Math.hypot(dx, dy) || 1;
+        const aim = bend && rest > 40 && gone < 0.86 ? along(from, to, bend, gone + 0.14) : to, dx = aim.x - this.x, dy = aim.y - this.y, d = Math.hypot(dx, dy) || 1;
         if (Math.abs(dx) > 14) this.dir = dx < 0 ? -1 : 1;
         if (hops) { // 엉덩이로 콩콩
           if (p.pose !== 'sit') p.to('sit', { sec: 0.4 }); const dt = yield; t += dt; const u0 = u % 1; u += dt / 0.46; const u1 = u % 1, arc = Math.sin(clamp(u1 / 0.74) * Math.PI); p.hop = arc * 20; if (u0 < 0.74 && u1 >= 0.74) p.S.jelly.d += 0.6;
@@ -109,7 +109,7 @@ export class Actor {
         if (p.pose !== 'walk' || p.dir !== this.dir) p.to('walk', { dir: this.dir, sec: 0.5 }); p.S.run.t = run;
         const dt = yield; t += dt; const kid = clamp(2 - this.age), pace = lerp(PACE.cadence, PACE.cadenceKid, kid) * lerp(1, PACE.run, run) * (0.88 + this.temper.active * 0.24), top = p.strideLength * this.k * pace;
         const go = p.showing === 'walk' ? Math.min(1, 0.25 + left / 40) : 0; v += (top * go - v) * Math.min(1, dt * 5); if (p.showing !== 'walk') continue;
-        const step = Math.min(left, v * dt); this.x += (dx / d) * step; this.y += (dy / d) * step; p.walked(step / this.k);
+        const step = Math.min(left, v * dt); gone += step / arc; this.x += (dx / d) * step; this.y += (dy / d) * step; p.walked(step / this.k);
       }
     } finally { this.goal = null; p.hop = 0; p.S.run.t = 0; }
   }
