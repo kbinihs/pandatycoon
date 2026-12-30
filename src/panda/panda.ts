@@ -40,6 +40,10 @@ export class Panda {
   held: Drawable | null = null;
   /** 엄마가 안고 있는 갓난아기들 */
   babies: Panda[] = [];
+  /** 땅에서 떠오른 높이(배율 1 기준). 콩콩 뛰어 옮길 때처럼 바깥에서 준다 */
+  hop = 0;
+  /** 그림자를 그릴지. 놀이기구 위에서는 끈다 */
+  grounded = true;
   /** 숨은 채 두리번거리지 않기(정면 고정) */
   steady = false;
 
@@ -127,7 +131,9 @@ export class Panda {
   }
   stopReaction() { this.act = null; this.visit(null, 0.35); }
   /** 걸음 진행. 실제로 움직인 거리(그릴 때의 배율 1 기준)를 넣는다 */
-  walked(dist: number) { const run = this.S.run.v; this.stride += dist / (2 * sin(SWING * (1 + run * 0.35)) * 0.78 * this.parts.m.bodyH * 0.42 * this.scale / (0.62 - run * 0.1)); }
+  walked(dist: number) { this.stride += dist / this.strideLength; }
+  /** 걸음 한 바퀴에 나아가는 거리(배율 1 기준) */
+  get strideLength() { const run = clamp(this.S.run.v); return (2 * sin(SWING * (1 + run * 0.35)) * 0.78 * this.parts.m.bodyH * 0.42 * this.scale) / (0.62 - run * 0.1); }
 
   breath(rate = 0.27) { const p = (this.t * rate) % 1; return p < 0.42 ? smooth(0, 0.42, p) : 1 - smooth(0.42, 0.95, p); }
 
@@ -181,13 +187,13 @@ export class Panda {
   draw(ctx: Ctx, x: number, y: number, scale = 1) {
     const V = this.Ev, S = this.S, B = this.B; for (const k of EXPR_KEYS) V[k] = this.E[k].v;
     V.lx += S.lx.v; V.ly += S.ly.v; V.pupil += this.pop * 0.14; if (V.open > 0.6) V.open += this.pop * 0.12; V.ear += this.pop * 0.5;
-    const f = this.compose(), p = this.parts.m, k = scale * this.scale, up = 1 - min(0.35, B.y / 160);
+    const f = this.compose(), p = this.parts.m, k = scale * this.scale, high = B.y + this.hop / this.scale, up = 1 - min(0.35, high / 160);
     ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.imageSmoothingQuality = 'high';
-    shadow(ctx, f.shade[0] + p.bodyW * B.roll * 0.8, 1, f.shade[1] * up, f.shade[2] * up, 0.3 * up);
+    if (this.grounded) shadow(ctx, f.shade[0] + p.bodyW * B.roll * 0.8, 1, f.shade[1] * up, f.shade[2] * up, 0.3 * up);
     const jelly = B.sq + clamp(S.jelly.v, -0.12, 0.12), R = p.bodyW * 0.95, T = p.bodyW * 0.66;
     if (B.roll) { ctx.translate(R * B.roll * 0.85, -R); ctx.rotate(B.roll); ctx.translate(0, R); }
     if (B.spin) { const hx = p.bodyH * 0.35 * this.dir, lift = max(0, 88 - T + hx * sin(B.spin) - T * 0.28 * cos(B.spin)); ctx.translate(0, -T - lift); ctx.rotate(B.spin); ctx.translate(0, T); }
-    ctx.translate(B.x, -B.y); ctx.rotate(B.lean); ctx.scale(1 + jelly * 0.6, 1 - jelly);
+    ctx.translate(B.x, -high); ctx.rotate(B.lean); ctx.scale(1 + jelly * 0.6, 1 - jelly);
     this.paint(ctx, f); ctx.restore();
   }
   private paint(ctx: Ctx, f: Frame) {
@@ -202,7 +208,7 @@ export class Panda {
   /** 머리 중심 위치(발밑 기준, 배율 1). 말풍선·하트·눈길 계산에 쓴다 */
   headPoint(): { x: number; y: number; r: number } {
     const k = this.scale, h = this.last?.places.find((p) => p.slot === 'head'); if (!h) return { x: (this.newborn ? 52 * (this.nowDir > 0 ? 1 : -1) : 0) * k, y: (this.newborn ? -44 : this.parts.m.headY) * k, r: (this.newborn ? 50 : 100) * k };
-    return { x: h.x * k, y: (h.y - this.B.y) * k, r: 100 * k };
+    return { x: h.x * k, y: (h.y - this.B.y) * k - this.hop, r: 100 * k };
   }
   /** 몸통 상자(발밑 기준, 배율 1) */
   bodyBox(): { x0: number; x1: number; y0: number; y1: number } {
