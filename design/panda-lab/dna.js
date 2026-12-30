@@ -42,15 +42,15 @@ export const inherit = (mom, dad, seed, over = {}) => {
   return makeDNA({ ...d, seed, mood: pickOf(['calm', 'cheery', 'composed', 'curious', 'shy']), react: pickOf(['startle', 'hop', 'wonder', 'wiggle']), ...over });
 };
 
-// 확정 가족. 이름은 후보이며 아이가 정한다.
-const mom = makeDNA({ id: 'mom', name: '보름', seed: 21, mood: 'calm', react: 'startle', patchSize: 0.96, patchTilt: 22, patchShape: 0.05, earSize: 0.98, earGap: 1.03, faceWide: 0.15, cheek: 0.9, muzzle: 0.3, nose: 0.9, eyeSize: 1.08, tint: 0.5, ink: 0.95, chub: 0.25, build: -1, size: 0.93, tuft: 0, back: 0.95, fluff: 1.15, blush: 0.8 });
-const dad = makeDNA({ id: 'dad', name: '든든', seed: 34, sex: 'm', mood: 'calm', react: 'flop', patchSize: 1.2, patchTilt: 44, patchShape: 1, earSize: 1.16, earGap: 1.1, faceWide: 1, cheek: 0.8, muzzle: 0.75, nose: 1.24, eyeSize: 0.96, tint: 0.05, ink: 0.1, chub: 1, build: 1, size: 1.1, tuft: 0.45, back: -0.95, fluff: 1.1, blush: 0.3 });
+// 확정 가족. 파니·판돌·판디는 아이가 지은 이름이고, 쌍둥이는 아직 이름이 없다.
+const mom = makeDNA({ id: 'mom', name: '파니', seed: 21, mood: 'calm', react: 'startle', patchSize: 0.96, patchTilt: 22, patchShape: 0.05, earSize: 0.98, earGap: 1.03, faceWide: 0.15, cheek: 0.9, muzzle: 0.3, nose: 0.9, eyeSize: 1.08, tint: 0.5, ink: 0.95, chub: 0.25, build: -1, size: 0.93, tuft: 0, back: 0.95, fluff: 1.15, blush: 0.8 });
+const dad = makeDNA({ id: 'dad', name: '판돌', seed: 34, sex: 'm', mood: 'calm', react: 'flop', patchSize: 1.2, patchTilt: 44, patchShape: 1, earSize: 1.16, earGap: 1.1, faceWide: 1, cheek: 0.8, muzzle: 0.75, nose: 1.24, eyeSize: 0.96, tint: 0.05, ink: 0.1, chub: 1, build: 1, size: 1.1, tuft: 0.45, back: -0.95, fluff: 1.1, blush: 0.3 });
 export const PRESETS = {
   mom, dad,
-  // 첫째(태명 분홍이): 아빠의 삐죽 머리 + 엄마의 동그란 눈무늬, 등 U
-  first: makeDNA({ id: 'first', name: '분홍이', seed: 5, mood: 'cheery', react: 'hop', patchSize: 0.98, patchTilt: 22, patchShape: 0.05, earSize: 1.0, earGap: 1.0, faceWide: 0, cheek: 0.5, muzzle: 0.35, nose: 0.95, eyeSize: 1.08, tint: 0.14, ink: 0.45, chub: 0.05, build: 0.1, size: 1, tuft: 1, back: 0.9, fluff: 1.0, blush: 0.9 }),
-  // 곰곰이: 아빠의 팔자 눈무늬(작게) + 엄마의 크림빛, 등 V, 작고 동그란 귀
-  gom: makeDNA({ id: 'gom', name: '곰곰이', seed: 8, mood: 'composed', react: 'wonder', patchSize: 0.86, patchTilt: 46, patchShape: 0.95, earSize: 0.80, earGap: 1.1, faceWide: 0.35, cheek: 0.7, muzzle: 0.2, nose: 0.88, eyeSize: 1.02, tint: 0.55, ink: 0.7, chub: 0.1, build: -0.4, size: 0.96, tuft: 0, back: -0.95, fluff: 1.2, blush: 0.6 }),
-  // 후다닥: 물방울 눈무늬, 옅은 갈색 기, 등 U, 큰 귀, 통통
-  hu: makeDNA({ id: 'hu', name: '후다닥', seed: 13, mood: 'cheery', react: 'wiggle', patchSize: 1.0, patchTilt: 34, patchShape: 0.5, earSize: 1.28, earGap: 0.98, faceWide: 0.7, cheek: 1, muzzle: 0.55, nose: 1.1, eyeSize: 1.04, tint: 0.95, ink: 0.95, chub: 1, build: 0.5, size: 1.04, tuft: 0.3, back: 0.9, fluff: 1.05, blush: 0.7 }),
+  // 첫째 판디: 아빠의 삐죽 머리 + 엄마의 동그란 눈무늬, 등 U
+  first: makeDNA({ id: 'first', name: '판디', seed: 5, mood: 'cheery', react: 'hop', patchSize: 0.98, patchTilt: 22, patchShape: 0.05, earSize: 1.0, earGap: 1.0, faceWide: 0, cheek: 0.5, muzzle: 0.35, nose: 0.95, eyeSize: 1.08, tint: 0.14, ink: 0.45, chub: 0.05, build: 0.1, size: 1, tuft: 1, back: 0.9, fluff: 1.0, blush: 0.9 }),
+  // 신중이 쌍둥이: 아빠의 팔자 눈무늬(작게) + 엄마의 크림빛, 등 V, 작고 동그란 귀
+  gom: makeDNA({ id: 'gom', seed: 8, mood: 'composed', react: 'wonder', patchSize: 0.86, patchTilt: 46, patchShape: 0.95, earSize: 0.80, earGap: 1.1, faceWide: 0.35, cheek: 0.7, muzzle: 0.2, nose: 0.88, eyeSize: 1.02, tint: 0.55, ink: 0.7, chub: 0.1, build: -0.4, size: 0.96, tuft: 0, back: -0.95, fluff: 1.2, blush: 0.6 }),
+  // 씩씩이 쌍둥이: 물방울 눈무늬, 옅은 갈색 기, 등 U, 큰 귀, 통통
+  hu: makeDNA({ id: 'hu', seed: 13, mood: 'cheery', react: 'wiggle', patchSize: 1.0, patchTilt: 34, patchShape: 0.5, earSize: 1.28, earGap: 0.98, faceWide: 0.7, cheek: 1, muzzle: 0.55, nose: 1.1, eyeSize: 1.04, tint: 0.95, ink: 0.95, chub: 1, build: 0.5, size: 1.04, tuft: 0.3, back: 0.9, fluff: 1.05, blush: 0.7 }),
 };

@@ -74,7 +74,7 @@ class Stage {
 let last = performance.now();
 function loop(t) {
   const dt = Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t;
-  const next = stages.find((s) => s.seen && s.todo !== false) || stages.find((s) => s.near && s.todo !== false);
+  const next = stages.find((s) => s.seen && s.todo !== false) || stages.find((s) => s.near && s.todo !== false) || stages.find((s) => s.W && s.todo !== false); // 보이는 것 → 가까운 것 → 나머지 순으로 미리 굽는다
   if (next) next.todo = next.bake(9);
   for (const s of stages) if (s.seen && s.W) s.frame(dt);
   requestAnimationFrame(loop);
@@ -98,21 +98,22 @@ new Stage($('#cover'), {
 
 // ---------- 1. 가족 카드 ----------
 const CARDS = [
-  { dna: mom, c: '#f9dfc6', who: '엄마', name: 'mom', h: '다정하고 꼼꼼한 엄마', li: ['아기를 제일 먼저 챙겨요', '깜짝깜짝 잘 놀라요', '뭐든 골고루 잘 먹어요'], p: [['버릇', '대나무 껍질을 하나하나 벗겨 먹어요']], clue: ['동그란 눈무늬', '등에 U 모양'], act: { age: 3, arms: 'eat', k: 0.98 } },
-  { dna: dad, c: '#d3e1ea', who: '아빠', name: 'dad', h: '엉뚱한 장난꾸러기 아빠', li: ['사람을 좋아해서 먼저 다가와요', '맛있는 죽순만 골라 먹어요', '누워서 먹는 걸 좋아해요'], p: [['버릇', '물구나무서기(아빠 판다만 해요)'], ['', '아빠는 옆집에 살아요. 진짜 판다 아빠도 따로 살거든요. 창문으로 매일 인사해요.']], clue: ['축 처진 큰 눈무늬', '등에 V 모양'], act: { age: 3, pose: 'lounge', k: 0.60, dx: 0.075 } },
-  { dna: first, c: '#f8d5d2', who: '첫째 아기', h: '세은이를 제일 좋아하는 관심쟁이', li: ['세은이가 오면 제일 먼저 달려와요', '다리에 꼭 매달려요', '더 놀고 싶어서 나무에서 안 내려와요'], p: [['닮은 곳', '삐죽 머리는 아빠, 동그란 눈무늬는 엄마'], ['', '이름은 세은이가 지어 주세요. 그때까지는 분홍이라고 불러요.']], clue: ['삐죽 머리', '등에 U 모양'], act: { k: 1.5 } },
-  { dna: gom, c: '#f5e8bd', who: '쌍둥이 아기 곰곰이', later: 1, h: '생각이 많은 신중이', li: ['새 장난감은 멀리서 먼저 구경해요', '놀라면 눈이 동그래져요', '늘 같은 자리를 좋아해요'], p: [], clue: ['작은 귀', '등에 V 모양'], act: { k: 1.5 } },
-  { dna: hu, c: '#d5e8cd', who: '쌍둥이 아기 후다닥', later: 1, h: '먼저 뛰어드는 씩씩이', li: ['일단 달려가서 만져 봐요', '청소하면 빗자루를 붙잡아요', '좁은 곳에 쏙 끼어서 자요'], p: [], clue: ['큰 귀', '등에 U 모양'], act: { k: 1.46 } },
+  { dna: mom, c: '#f9dfc6', who: '엄마 파니', h: '다정하고 꼼꼼한 엄마', li: ['아기를 제일 먼저 챙겨요', '깜짝깜짝 잘 놀라요', '뭐든 골고루 잘 먹어요'], p: [['버릇', '대나무 껍질을 하나하나 벗겨 먹어요']], clue: ['동그란 눈무늬', '등에 U 모양'], act: { age: 3, arms: 'eat', k: 0.98 } },
+  { dna: dad, c: '#d3e1ea', who: '아빠 판돌', h: '엉뚱한 장난꾸러기 아빠', li: ['사람을 좋아해서 먼저 다가와요', '맛있는 죽순만 골라 먹어요', '아기들이랑 장난치는 걸 좋아해요'], p: [['버릇', '누워서 배 위에 대나무를 올려놓고 먹어요']], clue: ['축 처진 큰 눈무늬', '등에 V 모양'], act: { age: 3, pose: 'lounge', k: 0.60, dx: 0.075 } },
+  { dna: first, c: '#f8d5d2', who: '첫째 판디', h: '세은이를 제일 좋아하는 관심쟁이', li: ['세은이가 오면 제일 먼저 달려와요', '다리에 꼭 매달려요', '더 놀고 싶어서 나무에서 안 내려와요'], p: [['닮은 곳', '삐죽 머리는 아빠, 동그란 눈무늬는 엄마']], clue: ['삐죽 머리', '등에 U 모양'], act: { k: 1.5 } },
+  { dna: gom, c: '#f5e8bd', who: '쌍둥이 아기', name: 'gom', later: 1, h: '생각이 많은 신중이', li: ['새 장난감은 멀리서 먼저 구경해요', '놀라면 눈이 동그래져요', '늘 같은 자리를 좋아해요'], p: [['', '이름은 세은이가 지어 주세요']], clue: ['작은 귀', '등에 V 모양'], act: { k: 1.5 } },
+  { dna: hu, c: '#d5e8cd', who: '쌍둥이 아기', name: 'hu', later: 1, h: '먼저 뛰어드는 씩씩이', li: ['일단 달려가서 만져 봐요', '청소하면 빗자루를 붙잡아요', '좁은 곳에 쏙 끼어서 자요'], p: [['', '이름은 세은이가 지어 주세요']], clue: ['큰 귀', '등에 U 모양'], act: { k: 1.46 } },
 ];
 $('#cards').innerHTML = CARDS.map((q, i) => `${i === 3 ? '<p class="twins">쌍둥이는 등 무늬로 알아봐요. V랑 U!</p>' : ''}
 <article class="card" style="--c:${q.c}"><div class="stage"><canvas id="card-${i}" role="button" tabindex="0" aria-label="${q.who} 판다, 톡 누르면 반응해요"></canvas>${q.later ? '<span class="later">나중에 태어나요</span>' : ''}</div>
-<div class="info"><p class="who">${q.who}${q.name ? ` <b data-show="${q.name}"></b>` : ''}</p><h3>${q.h}</h3><ul>${q.li.map((t) => `<li>${t}</li>`).join('')}</ul>${q.p.map(([a, b]) => `<p>${a ? `<strong>${a}</strong>` : ''}${b}</p>`).join('')}
+<div class="info"><p class="who">${q.who}${q.name ? ` <b data-show="${q.name}"></b>` : ''}</p><h3>${q.h}</h3><ul>${q.li.map((t) => `<li>${t}</li>`).join('')}</ul>${q.p.map(([a, b]) => `<p${!a && q.later ? ` data-ask="${q.name}"` : ''}>${a ? `<strong>${a}</strong>` : ''}${b}</p>`).join('')}
 <div class="clue"><h4>이렇게 알아봐요</h4><div class="clues"><div><canvas id="face-${i}" aria-hidden="true"></canvas>${q.clue[0]}</div><div><canvas id="back-${i}" aria-hidden="true"></canvas>${q.clue[1]}</div></div></div></div></article>`).join('');
+// 동그라미 안의 얼굴(카드의 알아보기와 고르기 버튼에서 같이 쓴다)
+const faceOf = (i, live) => ({ tappable: false, round: true, size: (W) => W, cast: (W) => { const u = W / 104, grown = i < 2; if (live) return [{ dna: CARDS[i].dna, age: grown ? 3 : 1, x: W / 2, y: W * [1.52, 1.62, 1.27, 1.2, 1.2][i], k: [0.43, 0.39, 0.66, 0.66, 0.62][i] * u }]; return [{ dna: CARDS[i].dna, age: grown ? 3 : 1, still: true, expr: 'calm', x: W / 2, y: W * (i === 1 ? 1.93 : grown ? 1.72 : 1.42) + (i === 2 ? 9 : i > 2 ? 4 : 0) * u, k: (grown ? 0.50 : 0.76) * u }]; } });
 CARDS.forEach((q, i) => {
   const { k, dx = 0, ...rest } = q.act, grown = rest.age === 3;
   new Stage($('#card-' + i), { size: (W) => (innerWidth < 640 ? W * (rest.pose ? 0.78 : grown ? 1.1 : 0.96) : Math.max(W * 1.12, 430)), cast: (W, H) => { const u = W / 390; return [{ dna: q.dna, ...rest, x: W * (0.5 + dx), y: H - (H > W ? H * 0.12 : 26 * u), k: k * u, dir: 0 }]; } });
-  const tuft = i === 2;
-  new Stage($('#face-' + i), { tappable: false, round: true, size: (W) => W, cast: (W) => { const a = grown ? 3 : 1, kk = grown ? 0.50 : 0.76; return [{ dna: q.dna, age: a, still: true, expr: 'calm', x: W / 2, y: W * (i === 1 ? 1.93 : grown ? 1.72 : 1.42) + (tuft ? 9 : i > 2 ? 4 : 0), k: kk }]; } });
+  new Stage($('#face-' + i), faceOf(i));
   new Stage($('#back-' + i), { tappable: false, round: true, size: (W) => W, cast: (W) => [{ dna: q.dna, age: grown ? 3 : 1.7, pose: 'back', still: true, x: W / 2, y: W * 0.95, k: grown ? 0.37 / q.dna.size : 0.50 }] });
 });
 
@@ -124,7 +125,7 @@ const mixFrame = mixStage.frame; mixStage.frame = function (dt) { mixFrame.call(
 
 // ---------- 2. 성장 ----------
 new Stage($('#cradle'), { size: (W) => W * 0.62, cast: (W, H) => [{ dna: mom, age: 3, arms: 'cradle', expr: 'tender', baby: 1, still: true, react: 'nuzzle', x: W / 2, y: H - 18 * W / 600, k: 0.98 * W / 600 }] });
-$('#growth').innerHTML = ['갓난 분홍이', '아기', '어린이', '어른'].map((t, i) => `<figure><canvas id="grow-${i}" role="button" tabindex="0" aria-label="${t}"></canvas><figcaption>${t}</figcaption></figure>`).join('');
+$('#growth').innerHTML = ['갓난아기', '아기', '어린이', '어른'].map((t, i) => `<figure><canvas id="grow-${i}" role="button" tabindex="0" aria-label="${t}"></canvas><figcaption>${t}</figcaption></figure>`).join('');
 [[0, 0.86], [1, 0.88], [2, 0.80], [3, 0.70]].forEach(([age, k], i) => new Stage($('#grow-' + i), { size: (W) => W * (innerWidth < 640 ? 1.32 : 1.36), cast: (W, H) => [{ dna: first, age, x: W / 2 + (age ? 0 : 4), y: H - 14, k: k * W / 240, expr: age > 1 ? 'calm' : undefined }] }));
 const FIRSTS = [['눈 뜬 날', 'eye'], ['첫 걸음마', 'paws'], ['이름 짓는 날', 'tag'], ['첫 나무 타기', 'tree'], ['첫 대나무', 'sprout'], ['돌잔치', 'cake']];
 $('#firsts').innerHTML = FIRSTS.map(([t, n]) => `<li><canvas id="first-${n}" aria-hidden="true"></canvas>${t}</li>`).join('');
@@ -144,31 +145,30 @@ $('#tiles').innerHTML = JOBS.map((q, i) => `<div class="tile"><canvas id="job-${
 JOBS.forEach((q, i) => new Stage($('#job-' + i), { size: (W) => Math.min(W * 0.66, 190), cast: q.cast || (() => []), back: q.back, front: q.front }));
 
 // ---------- 4. 고르기 ----------
-const NAMES = { mom: ['보름', '솜이', '다래'], dad: ['든든', '호두', '두부'] }, OWN = '직접 짓기', KEY = 'panda-village-choice-v1';
-const state = { mom: '', momOwn: '', dad: '', dadOwn: '', play: [], wish: '' };
-const asks = {}; for (const [id, dna] of [['mom', mom], ['dad', dad]]) asks[id] = new Stage($('#ask-' + id), { size: (W) => W * 1.08, cast: (W, H) => [{ dna, age: 3, x: W / 2, y: H * 1.0 - 6, k: 0.45 * W / 170 / dna.size, react: id === 'dad' ? 'hop' : undefined }] });
-const nameOf = (id) => (state[id] === OWN ? state[id + 'Own'].trim() : state[id]);
-for (const id of ['mom', 'dad']) {
-  const box = $(`[data-name=${id}]`); box.setAttribute('role', 'radiogroup'); box.setAttribute('aria-label', id === 'mom' ? '엄마 이름' : '아빠 이름');
-  box.innerHTML = [...NAMES[id], OWN].map((n) => `<button type="button" role="radio" data-v="${n}">${n}</button>`).join('');
-  box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state[id] = b.dataset.v; sync(); asks[id].poke(); if (b.dataset.v === OWN) $('#own-' + id).focus(); });
-  box.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const all = [...box.children], n = all[(all.indexOf(document.activeElement) + d + all.length) % all.length]; state[id] = n.dataset.v; sync(); n.focus(); });
-  $('#own-' + id).addEventListener('input', (e) => { state[id + 'Own'] = e.target.value; sync(); });
+const FAVS = ['파니', '판돌', '판디', '신중이 쌍둥이', '씩씩이 쌍둥이'], KEY = 'panda-village-choice-v2';
+const state = { gom: '', hu: '', fav: '', play: [], wish: '' };
+for (const [id, dna] of [['gom', gom], ['hu', hu]]) {
+  const face = new Stage($('#ask-' + id), { size: (W) => W * 1.08, cast: (W, H) => [{ dna, x: W / 2, y: H - W * 0.06, k: 0.0048 * W }] });
+  $('#name-' + id).addEventListener('input', (e) => { state[id] = e.target.value; sync(); });
+  $('#name-' + id).addEventListener('change', () => { if (state[id].trim()) face.poke(); }); // 이름을 불러 주면 반응한다
 }
+const favBox = $('#opts-fav');
+favBox.innerHTML = FAVS.map((n, i) => `<button type="button" role="radio" data-v="${n}"><canvas id="fav-${i}" aria-hidden="true"></canvas>${n}</button>`).join('');
+const favFaces = FAVS.map((_, i) => new Stage($('#fav-' + i), faceOf(i, true)));
+const pickFav = (b) => { state.fav = b.dataset.v; sync(); favFaces[FAVS.indexOf(state.fav)].poke(); };
+favBox.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pickFav(b); });
+favBox.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const all = [...favBox.children], n = all[(all.indexOf(document.activeElement) + d + all.length) % all.length]; pickFav(n); n.focus(); });
 $('#opts-play').innerHTML = JOBS.map((q) => `<button type="button" role="checkbox" data-v="${q.t}">${q.t}</button>`).join('');
 $('#opts-play').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.v, i = state.play.indexOf(v); i < 0 ? state.play.push(v) : state.play.splice(i, 1); sync(); });
 $('#wish').addEventListener('input', (e) => { state.wish = e.target.value; sync(); });
 
 function sync() {
-  const none = '아직 안 정했어요';
-  for (const id of ['mom', 'dad']) {
-    const kids = [...$(`[data-name=${id}]`).children]; kids.forEach((b, i) => { const on = b.dataset.v === state[id]; b.setAttribute('aria-checked', on); b.tabIndex = on || (!state[id] && i === 0) ? 0 : -1; });
-    const own = $('#own-' + id); own.hidden = state[id] !== OWN; if (own.value !== state[id + 'Own']) own.value = state[id + 'Own'];
-    for (const el of document.querySelectorAll(`[data-show=${id}]`)) el.textContent = nameOf(id);
-  }
+  const none = '아직 안 정했어요', twins = [state.gom.trim(), state.hu.trim()];
+  for (const id of ['gom', 'hu']) { const el = $('#name-' + id); if (el.value !== state[id]) el.value = state[id]; $(`[data-show=${id}]`).textContent = state[id].trim(); $(`[data-ask=${id}]`).hidden = !!state[id].trim(); }
+  [...favBox.children].forEach((b, i) => { const on = b.dataset.v === state.fav; b.setAttribute('aria-checked', on); b.tabIndex = on || (!state.fav && i === 0) ? 0 : -1; });
   for (const b of $('#opts-play').children) b.setAttribute('aria-checked', state.play.includes(b.dataset.v));
   if ($('#wish').value !== state.wish) $('#wish').value = state.wish;
-  $('#result').value = ['세은이의 선택', `엄마 이름: ${nameOf('mom') || none}`, `아빠 이름: ${nameOf('dad') || none}`, `제일 먼저 해 보고 싶은 것: ${JOBS.map((q) => q.t).filter((t) => state.play.includes(t)).join(', ') || none}`, `판다 마을에 있었으면 하는 것: ${state.wish.trim() || none}`].join('\n');
+  $('#result').value = ['세은이의 선택', `쌍둥이 이름: ${twins.some(Boolean) ? `신중이는 ${twins[0] || none}, 씩씩이는 ${twins[1] || none}` : none}`, `제일 마음에 드는 판다: ${state.fav || none}`, `제일 먼저 해 보고 싶은 것: ${JOBS.map((q) => q.t).filter((t) => state.play.includes(t)).join(', ') || none}`, `판다 마을에 있었으면 하는 것: ${state.wish.trim() || none}`].join('\n');
   const r = $('#result'); r.style.height = 'auto'; r.style.height = r.scrollHeight + 8 + 'px'; $('#copied').textContent = '';
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* 저장이 막혀도 괜찮다 */ }
 }
@@ -179,7 +179,7 @@ $('#copy').addEventListener('click', async () => {
 function start(data) {
   let d = data && typeof data === 'object' && 'play' in data ? data : null;
   if (!d) try { d = JSON.parse(localStorage.getItem(KEY)); } catch { d = null; }
-  if (d) { for (const k of ['mom', 'momOwn', 'dad', 'dadOwn', 'wish']) if (typeof d[k] === 'string') state[k] = d[k]; if (Array.isArray(d.play)) state.play = d.play.filter((v) => JOBS.some((q) => q.t === v)); }
+  if (d) { for (const k of ['gom', 'hu', 'wish']) if (typeof d[k] === 'string') state[k] = d[k]; if (FAVS.includes(d.fav)) state.fav = d.fav; if (Array.isArray(d.play)) state.play = d.play.filter((v) => JOBS.some((q) => q.t === v)); }
   sync(); requestAnimationFrame(loop);
 }
 window.claude?.hot?.snapshot(() => state);

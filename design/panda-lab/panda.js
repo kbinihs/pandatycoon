@@ -281,9 +281,9 @@ export class Panda {
           if (u > rise * 0.8) on(1, 'happy');
         } else if (X.kind === 'hop') { // 첫째: 반가워 방방
           on(0, X.v === 1 ? 'cheery' : 'happy'); const T = 0.38 * X.f, i = Math.floor(u / T), x = (u - i * T) / T, dur = (X.n + 1) * T; if (i <= X.n) { const h = (1 - i * 0.12) * X.amp; B.y = sin(x * PI) * 34 * h; B.sq = (x < 0.12 ? 0.12 : x > 0.9 ? 0.1 : -0.05) * h; B.lean = (X.v === 0 ? (i % 2 ? 1 : -1) * 0.07 : X.v === 2 ? X.dir * 0.05 : 0) * sin(x * PI); } arm = u < dur ? 1 : 0; end = dur + 1.1;
-        } else if (X.kind === 'wonder') { // 곰곰이: 눈이 동그래졌다가 살짝 웃음
+        } else if (X.kind === 'wonder') { // 신중이 쌍둥이: 눈이 동그래졌다가 살짝 웃음
           on(0, 'surprised'); B.lean = -X.dir * 0.035 * smooth(0, 0.15, u) * (1 - smooth(0.9, 1.5, u)); B.sq = -0.02 * smooth(0, 0.12, u) * (1 - smooth(0.9, 1.3, u)); this.S.tilt.t = X.dir * (X.v === 0 ? 11 : 5) * X.amp; if (u > 0.95 + 0.25 * X.amp) on(1, X.v === 2 ? 'cheery' : 'shy'); if (X.v === 1) arm = 0.16 * smooth(1.2, 1.6, u) * (1 - smooth(2.4, 2.8, u)); end = 3.2;
-        } else if (X.kind === 'wiggle') { // 후다닥: 바로 신나서 흔들흔들
+        } else if (X.kind === 'wiggle') { // 씩씩이 쌍둥이: 바로 신나서 흔들흔들
           on(0, 'happy'); const k = smooth(0, 0.12, u) * (1 - smooth(1.4, 1.9, u)); B.lean = sin(u * 2 * PI * 2.7 * X.f) * 0.13 * X.amp * k; B.y = abs(sin(u * 2 * PI * 2.7 * X.f)) * (X.v === 1 ? 16 : 6) * k; B.sq = X.v === 2 ? sin(u * 30) * 0.03 * k : 0; arm = k * (X.v === 0 ? 1 : 0.75); end = 2.1;
         }
       }
