@@ -39,7 +39,7 @@ export class HandTouch {
     const k = a.k, h = a.head, fav = zone === petSpot(a), z = this.w.camera.zoom, t = { x, y };
     a.attend(1.8); a.panda.stroke(clamp((t.x - h.x) / (90 * k), -1, 1), clamp((t.y - h.y) / (90 * k), -1, 1), zone === 'belly');
     if (a.asleep) { if (Math.random() < 0.01) a.panda.react('mumble'); }
-    const r = this.meter(a).add(px, fav); if (byChild && (this.own += px) >= HAND.pettedAt) { this.own = -1e9; learned.change((s) => { s.rubs++; }); }
+    const r = this.meter(a).add(a.newborn ? px * HAND.babyRub : px, fav); if (byChild && (this.own += px) >= HAND.pettedAt) { this.own = -1e9; learned.change((s) => { s.rubs++; }); }
     petResponse(a, zone, r, fav, (n) => { this.w.fx.burst('heart', x, Math.min(y - PET.above / z, h.y - h.r * 0.7), { n, k: (fav ? 1.25 : 1) / z ** 0.4, spread: fav ? 110 : 40, rise: 58, life: 1.7 }); if (fav) this.w.fx.burst('spark', h.x, h.y - h.r, { n: 3, k: 0.7, spread: h.r * 2.6, rise: 30 }); });
   }
   private tap(a: Actor) {
@@ -54,7 +54,7 @@ export class HandTouch {
   private tick(dt: number) {
     this.petting.tick(dt); if (this.petting.inviting && this.chosen) this.chosenT = Math.max(this.chosenT, 1);
     for (const m of this.meters.values()) m.idle(dt);
-    if (this.chosen && ((this.chosenT -= dt) <= 0 || this.w.busy || this.chosen.hidden || this.chosen.carrier)) this.choose(null);
+    if (this.chosen && ((this.chosenT -= dt) <= 0 || this.w.busy || ui.tool || this.chosen.hidden || this.chosen.carrier)) this.choose(null);
     const t = this.at; if (this.a && t && !this.rub && t.age > HAND.holdToHug) { const a = this.a; this.a = null; this.at = null; this.choose(null); this.petting.stop(); this.onHug(a); } else if (this.a && t && !this.rub && t.age > 0.25) this.prepare(this.a);
   }
   /** 길게 누르는 동안 손끝에서 하트가 자란다 */

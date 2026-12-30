@@ -15,7 +15,7 @@ describe('몸무게 기록', () => {
 describe('수첩', () => {
   const name = (id: PandaId) => ({ mom: '파니', dad: '판돌', first: '별', gom: '누누', hu: '누룽지' })[id];
   it('못 찾은 것은 물음표 칸, 찾은 것은 그림', () => { const l = favorites('dad', ['food:apple']); expect(l.map((f) => f.key)).toEqual(['pet:belly', 'food:shoot', 'food:apple']); expect(l.map((f) => !!f.icon)).toEqual([false, false, true]); });
-  it('다른 기능이 찾아낸 것도 뒤에 붙는다', () => { expect(favorites('hu', ['toy:slide']).at(-1)).toMatchObject({ key: 'toy:slide', icon: 'slide' }); });
+  it('다른 기능이 찾아낸 것도 뒤에 붙는다', () => { expect(favorites('hu', ['toy:slide']).at(-1)).toMatchObject({ key: 'toy:slide', icon: 'slide', label: '미끄럼틀' }); expect(favorites('first', ['toy:ball']).at(-1)!.label).toBe('공놀이'); });
   it('바꾼 이름에 맞는 조사를 쓴다', () => { expect(fill('{first}가 굴렀어요', name)).toBe('별이 굴렀어요'); expect(fill('{mom}가 왔어요', name)).toBe('파니가 왔어요'); });
   it('그 판다의 일만 날짜대로', () => { expect(firsts('first', { 'first-bamboo': 3, 'first-roll': 2, 'twins-born': 5 }, name).map((m) => m.id)).toEqual(['first-roll', 'first-bamboo']); });
 });
