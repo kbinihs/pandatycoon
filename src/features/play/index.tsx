@@ -23,7 +23,7 @@ function ToyBox() {
 }
 /** 장난감 상자를 연 동안의 누르기 */
 function tapped(t: Touch, w: World) {
-  const item = itemAt(t), a = t.actor;
+  const a = t.actor, item = toy === 'bubble' && !a ? null : itemAt(t); // 비눗방울을 든 동안 빈 기구를 누르면 판다를 보내지 않고 방울만 분다
   if (item && (!a || a === item.user)) { if (a) cheerOn(item); else if (!sendTo(w, item)) ui.say('지금은 모두 바빠요'); return; }
   if (a) {
     if (!canPlay(a)) { if (a.newborn) { a.panda.react('squeak'); ui.say('조금 더 크면 같이 놀 수 있어요'); } return; } choose(w, a.id);
@@ -41,7 +41,7 @@ registerFeature({
   tools: [{ id: 'play', label: '놀이', icon: 'ball', order: 20, tray: ToyBox,
     onOpen: () => { requestAnimationFrame(() => pickToy(toy)); gather(world); },
     pointer: {
-      down(t, w) { if (w.busy) return false; lx = t.sx; w.camera.stop(); if (toy === 'bubble' && !(itemAt(t) && !t.actor)) bubbles.blow(t.x, t.y); return true; },
+      down(t, w) { if (w.busy) return false; lx = t.sx; w.camera.stop(); if (toy === 'bubble') bubbles.blow(t.x, t.y); return true; }, // 비눗방울은 놀이기구 위를 눌러도 나온다("아무 데나")
       move(t, w) { if (t.moved > TAP_SLOP) w.camera.drag(t.sx - lx); lx = t.sx; }, // 빈 곳을 밀면 마을이 넘어간다
       up(t, w, tap) { if (tap) tapped(t, w); },
     } }],
