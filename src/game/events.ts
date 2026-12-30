@@ -23,6 +23,8 @@ export interface GameEvents {
   /** 좋아하는 것을 처음 알아냈다. key 예: 'pet:head', 'food:apple' */
   discovered: { panda: PandaId; key: string };
   renamed: { panda: PandaId; name: string };
+  /** 이 자리에 새 아기가 들어온다. 앞에 살던 판다의 기록(먹어 본 것, 몸무게 …)은 비운다 */
+  replaced: { panda: PandaId };
   leaves: { count: number; change: number };
   /** 돌본 날이 올라갔다. first: 처음 시작, skipped: 보호자가 넘김 */
   dayStarted: { day: number; first: boolean; skipped: boolean };

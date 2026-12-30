@@ -2,6 +2,8 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useReducer, useRef } from 'preact/hooks';
 import { game } from '../game/game';
+import { ageOn } from '../game/growth';
+import type { PandaRecord } from '../game/state';
 import type { PandaId } from '../game/tuning';
 import { Panda } from '../panda/panda';
 import type { ExprName } from '../panda/expressions';
@@ -32,17 +34,18 @@ export function Icon({ id, size = 44 }: { id: string; size?: number }) {
 }
 const faces = new Map<string, HTMLCanvasElement>();
 /** 판다 얼굴 그림(한 번 그려 다시 쓴다) */
-export function faceCanvas(id: PandaId, px: number, expr: ExprName = 'cheery'): HTMLCanvasElement {
-  const rec = game.panda(id), age = Math.max(1, Math.round(game.age(id) * 4) / 4), key = [id, age, px, expr].join(); let c = faces.get(key);
+export function faceCanvas(id: PandaId, px: number, expr: ExprName = 'cheery', rec: PandaRecord = game.panda(id)): HTMLCanvasElement {
+  const age = Math.max(1, Math.round(ageOn(rec, game.day) * 4) / 4), key = [id, rec.dna.seed, age, px, expr].join(); let c = faces.get(key);
   if (!c) {
     c = Object.assign(document.createElement('canvas'), { width: px, height: px }); const p = new Panda(rec.dna, age, px / 250 / 0.9), g = c.getContext('2d')!; p.mood = expr; p.steady = true; p.warm(1e9, ['sit']); for (let i = 0; i < 80; i++) p.update(1 / 60); p.blink = 0; p.S.yaw.v = p.S.pitch.v = p.S.tilt.v = p.S.lx.v = p.S.ly.v = 0; p.compose();
     const h = p.headPoint(), k = px / (h.r * 2.62); p.draw(g, px / 2 - h.x * k, px * 0.54 - h.y * k, k); p.parts.dispose(); faces.set(key, c);
   }
   return c;
 }
-export function PandaFace({ id, size = 64, expr }: { id: PandaId; size?: number; expr?: ExprName }) {
-  const ref = useRef<HTMLCanvasElement>(null), age = game.age(id);
-  useEffect(() => { const c = ref.current!, px = Math.round(size * DPR()); c.width = c.height = px; c.getContext('2d')!.drawImage(faceCanvas(id, px, expr), 0, 0); }, [id, size, expr, age]);
+/** rec: 지금 식구가 아닌 판다(옆 마을에 사는 판다, 지난날 그 자리에 살던 판다)의 얼굴 */
+export function PandaFace({ id, size = 64, expr, rec = game.panda(id) }: { id: PandaId; size?: number; expr?: ExprName; rec?: PandaRecord }) {
+  const ref = useRef<HTMLCanvasElement>(null), age = ageOn(rec, game.day);
+  useEffect(() => { const c = ref.current!, px = Math.round(size * DPR()); c.width = c.height = px; c.getContext('2d')!.drawImage(faceCanvas(id, px, expr, rec), 0, 0); }, [id, size, expr, age, rec.dna.seed]);
   return <canvas ref={ref} class="face" style={{ width: `${size}px`, height: `${size}px` }} />;
 }
 /** 큰 버튼. 누르면 살짝 눌리고 소리를 부탁한다 */

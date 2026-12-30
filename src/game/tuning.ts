@@ -3,6 +3,9 @@ import type { Zone } from '../panda/panda';
 
 // ---------- 식구 (설계서 3장) ----------
 export type PandaId = 'mom' | 'dad' | 'first' | 'gom' | 'hu';
+/** 쌍둥이 자리 둘. 다 자라면 떠나고 새 아기가 들어온다 */
+export type TwinId = 'gom' | 'hu';
+export const TWINS: TwinId[] = ['gom', 'hu'];
 export type Role = 'mom' | 'dad' | 'kid';
 /** 성격 4축, 0~1. 행동 선택의 가중치가 된다 */
 export interface Temper { /** 대담함 */ bold: number; /** 활발함 */ active: number; /** 붙임성 */ social: number; /** 먹성 */ hungry: number }
@@ -16,6 +19,7 @@ export interface Member {
   temper: Temper; /** 쓰다듬으면 특히 좋아하는 곳 */ petSpot: Zone; taste: Record<FoodId, Taste>;
   /** 수첩에 쓰는 한마디 */ about: string;
 }
+/** 처음 식구. 새로 태어난 쌍둥이의 성격과 취향은 저장된 기록에 있으므로, 찾을 때는 언제나 family.ts 의 traitsOf 로 */
 export const FAMILY: Member[] = [
   { id: 'mom', name: '파니', role: 'mom', growth: 'grown', bornDay: 1, temper: { bold: 0.35, active: 0.35, social: 0.75, hungry: 0.7 }, petSpot: 'head', taste: { bamboo: 1, shoot: 2, carrot: 1, apple: 1, bread: 1, milk: 1 }, about: '다정하고 꼼꼼한 엄마' },
   { id: 'dad', name: '판돌', role: 'dad', growth: 'grown', bornDay: 1, temper: { bold: 0.8, active: 0.5, social: 0.7, hungry: 0.95 }, petSpot: 'belly', taste: { bamboo: 1, shoot: 2, carrot: 0, apple: 2, bread: 1, milk: 0 }, about: '엉뚱한 장난꾸러기 아빠' },
@@ -38,19 +42,32 @@ export const ABILITY: Record<GrowthKind, Record<Ability, number>> = {
   first: { roll: 1, bamboo: 2, ride: 6, walk: 0, play: 0 },
   twin: { roll: 4, bamboo: 14, ride: 14, walk: 11, play: 4 },
 };
-export type MilestoneId = 'meet' | 'first-roll' | 'first-bamboo' | 'twins-born' | 'eyes-open' | 'twins-baby' | 'first-child' | 'first-steps' | 'first-grown' | 'twins-child';
-export interface Milestone { day: number; id: MilestoneId; pandas: PandaId[]; text: string }
+/** 쌍둥이 자리의 순환. 다 자란 쌍둥이는 옆 마을로 이사하고, 그 자리에 새 쌍둥이가 태어나 처음부터 되풀이된다 */
+export const LIFE = {
+  /** 첫 쌍둥이가 태어나는 돌본 날 */ first: 5,
+  /** 태어난 뒤 며칠째에: 눈 뜸, 같이 놂, 첫 걸음마, 어린이, 다 자람, 이사, 새 쌍둥이 탄생 */ eyes: 2, play: 4, walk: 11, child: 25, grown: 38, move: 40, next: 42,
+  /** 새 쌍둥이의 성격이 정해지는 폭. 앞자리는 조심스러운 쪽, 뒷자리는 씩씩한 쪽이라 늘 서로 다르다(판다마다 다른 몸짓도 이 자리를 따라간다) */
+  temper: { gom: { bold: [0.05, 0.4], active: [0.2, 0.55], social: [0.4, 1], hungry: [0.35, 0.95] }, hu: { bold: [0.65, 1], active: [0.65, 1], social: [0.5, 1], hungry: [0.4, 1] } } as Record<TwinId, Record<keyof Temper, [number, number]>>,
+  /** 둘의 생김새가 이만큼은 달라야 한다(눈무늬·귀·털빛 차이의 합). 모자라면 다시 섞어 본다 */ differ: 1.5, tries: 24,
+  /** 아이가 이름을 비워 두었을 때 쓰는 이름. 둘씩 짝 */ names: [['보리', '콩이'], ['단추', '도토리'], ['호두', '밤톨이'], ['두부', '만두'], ['구름이', '몽실이'], ['모찌', '찹쌀이'], ['버찌', '자두'], ['꼬물이', '꿈틀이'], ['솜이', '방울이'], ['감자', '옥수수']] as [string, string][],
+};
+export type MilestoneId = 'meet' | 'first-roll' | 'first-bamboo' | 'twins-born' | 'eyes-open' | 'twins-baby' | 'first-child' | 'first-steps' | 'first-grown' | 'twins-child' | 'twins-grown' | 'twins-move' | 'twins-new';
+export interface Milestone { /** 처음 일어나는 돌본 날 */ day: number; /** 쌍둥이가 태어난 뒤 이만큼 지나면. 무리마다 되풀이된다. 없으면 한 번뿐인 일 */ after?: number; id: MilestoneId; pandas: PandaId[]; text: string }
+/** 새로운 일의 목록. 며칠째에 무슨 일이 있는지는 growth.ts 의 milestonesOn 에게 묻는다 */
 export const MILESTONES: Milestone[] = [
   { day: 1, id: 'meet', pandas: ['mom', 'dad', 'first'], text: '판다 가족을 처음 만났어요' },
   { day: 2, id: 'first-roll', pandas: ['first'], text: '{first}가 처음으로 굴렀어요' },
   { day: 3, id: 'first-bamboo', pandas: ['first'], text: '{first}가 처음으로 대나무를 먹었어요' },
-  { day: 5, id: 'twins-born', pandas: ['gom', 'hu'], text: '쌍둥이가 태어났어요' },
-  { day: 7, id: 'eyes-open', pandas: ['gom', 'hu', 'first'], text: '쌍둥이가 눈을 떴어요' },
-  { day: 9, id: 'twins-baby', pandas: ['gom', 'hu'], text: '쌍둥이도 이제 같이 놀 수 있어요' },
+  { day: LIFE.first, id: 'twins-born', pandas: ['gom', 'hu'], text: '쌍둥이가 태어났어요' },
+  { day: LIFE.first + LIFE.eyes, after: LIFE.eyes, id: 'eyes-open', pandas: ['gom', 'hu', 'first'], text: '쌍둥이가 눈을 떴어요' },
+  { day: LIFE.first + LIFE.play, after: LIFE.play, id: 'twins-baby', pandas: ['gom', 'hu'], text: '쌍둥이도 이제 같이 놀 수 있어요' },
   { day: 12, id: 'first-child', pandas: ['first'], text: '{first}가 어린이가 됐어요' },
-  { day: 16, id: 'first-steps', pandas: ['gom', 'hu'], text: '쌍둥이가 첫 걸음마를 했어요' },
+  { day: LIFE.first + LIFE.walk, after: LIFE.walk, id: 'first-steps', pandas: ['gom', 'hu'], text: '쌍둥이가 첫 걸음마를 했어요' },
   { day: 25, id: 'first-grown', pandas: ['first'], text: '{first}가 다 자랐어요' },
-  { day: 30, id: 'twins-child', pandas: ['gom', 'hu'], text: '쌍둥이가 어린이가 됐어요' },
+  { day: LIFE.first + LIFE.child, after: LIFE.child, id: 'twins-child', pandas: ['gom', 'hu'], text: '쌍둥이가 어린이가 됐어요' },
+  { day: LIFE.first + LIFE.grown, after: LIFE.grown, id: 'twins-grown', pandas: ['gom', 'hu'], text: '쌍둥이가 다 자랐어요' },
+  { day: LIFE.first + LIFE.move, after: LIFE.move, id: 'twins-move', pandas: ['gom', 'hu'], text: '쌍둥이가 다 자라서 옆 마을로 이사했어요' },
+  { day: LIFE.first + LIFE.next, after: LIFE.next, id: 'twins-new', pandas: ['gom', 'hu'], text: '새 쌍둥이가 태어났어요' },
 ];
 /** 몸무게(kg): 나이별 기준값. 체형에 따라 조금 달라진다 */
 export const WEIGHT: [age: number, kg: number][] = [[0, 0.2], [0.45, 1.6], [1, 9], [2, 38], [3, 104]];

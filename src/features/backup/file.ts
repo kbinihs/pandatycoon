@@ -1,5 +1,6 @@
 // file.ts — 백업 파일의 모양과 검사. 순수 함수. 조금이라도 이상하면 받지 않는다.
 import { newGame, type GameState } from '../../game/state';
+import { traitsOf } from '../../game/family';
 import { migrate } from '../../save/migrate';
 
 const APP = 'panda-village', KIND = 'backup';
@@ -14,9 +15,12 @@ type Raw = Record<string, unknown>;
 const isObj = (v: unknown): v is Raw => !!v && typeof v === 'object' && !Array.isArray(v), whole = (v: unknown, min: number) => Number.isInteger(v) && (v as number) >= min;
 /** 견본과 같은 칸에 같은 종류의 값이 들어 있는지(숫자는 셀 수 있는 값이어야 한다) */
 const alike = (v: unknown, like: unknown): boolean => (typeof like === 'number' ? Number.isFinite(v) : Array.isArray(like) ? Array.isArray(v) : isObj(like) ? isObj(v) && Object.keys(like).every((k) => !(k in v) || alike(v[k], like[k])) : typeof v === typeof like);
+/** 판다 한 마리의 기록. 새로 태어난 쌍둥이에게만 있는 칸은 있을 때만 살핀다 */
+const panda = (p: unknown, base: GameState): boolean => { const like = base.pandas.find((q) => isObj(p) && q.id === p.id); return !!like && alike(p, { ...like, ...traitsOf(like), unnamed: true }) && 'dna' in (p as Raw) && whole((p as Raw).bornDay, 1) && ((p as Raw).found as unknown[]).every((f) => typeof f === 'string') && (p as Raw).growth === like.growth && (p as Raw).role === like.role; };
 function sound(s: Raw): boolean {
   const base = newGame(); if (!whole(s.day, 1) || !whole(s.leaves, 0) || typeof s.keeper !== 'string' || typeof s.sound !== 'boolean' || typeof s.lastDate !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(s.lastDate)) return false;
-  if (!Array.isArray(s.pandas) || !s.pandas.length || !s.pandas.every((p) => { const like = base.pandas.find((q) => isObj(p) && q.id === p.id); return like && alike(p, like) && whole((p as Raw).bornDay, 1) && ((p as Raw).found as unknown[]).every((f) => typeof f === 'string') && (p as Raw).growth === like.growth && (p as Raw).role === like.role; })) return false;
+  if (!Array.isArray(s.pandas) || !s.pandas.length || !s.pandas.every((p) => panda(p, base))) return false;
+  if (!Array.isArray(s.alumni) || !s.alumni.every((p) => panda(p, base) && whole((p as Raw).left, 1))) return false;
   if (new Set(s.pandas.map((p) => (p as Raw).id)).size !== s.pandas.length) return false;
   return isObj(s.placed) && Object.values(s.placed).every((v) => v === null || typeof v === 'string') && isObj(s.milestones) && Object.values(s.milestones).every((v) => whole(v, 1)) && isObj(s.slices) && Object.values(s.slices).every((v) => isObj(v) && whole(v.v, 1) && isObj(v.data));
 }

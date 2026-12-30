@@ -1,6 +1,8 @@
 // actor.ts — 마을에 사는 판다 한 마리. 대본에서 쓰는 동작(걷기, 앉기, 기다리기, 말풍선…)이 여기 모여 있다.
 import { Brain, type Script } from '../behavior/brain';
 import { game } from '../game/game';
+import { can } from '../game/growth';
+import type { PandaRecord } from '../game/state';
 import { PACE, type PandaId } from '../game/tuning';
 import { clamp, lerp, smooth, type Ctx } from '../panda/paint';
 import type { ExprName } from '../panda/expressions';
@@ -37,12 +39,14 @@ export class Actor {
   private attendT = 0;
   constructor(readonly world: World, readonly id: PandaId, public panda: Panda, public x: number, public y: number) {}
 
-  get rec() { return game.panda(this.id); }
+  /** 이사하는 날의 쌍둥이면 그 기록. 자리에는 벌써 다음 아기의 기록이 들어와 있다 */
+  guest: PandaRecord | null = null;
+  get rec() { return this.guest ?? game.panda(this.id); }
   get temper() { return this.rec.temper; }
   get role() { return this.rec.role; }
   get age() { return this.panda.age; }
   get newborn() { return this.panda.newborn; }
-  get canWalk() { return !this.newborn && game.can(this.id, 'walk'); }
+  get canWalk() { return !this.newborn && can(this.rec, 'walk', game.day); }
   /** 그릴 때의 배율(마을 단위) */
   get k() { return PANDA_SIZE * depth(this.y) * kidBoost(this.age); }
   get asleep() { return this.panda.asleep; }

@@ -1,6 +1,7 @@
 // world.ts — 판다 마을 전체. 판다·물건·빛·카메라를 모아 매 장면을 움직이고 그린다.
 import { bus } from '../game/events';
 import { game } from '../game/game';
+import { ageOn } from '../game/growth';
 import { SPACE, type PandaId } from '../game/tuning';
 import { Panda, type Zone } from '../panda/panda';
 import { clamp, type Ctx } from '../panda/paint';
@@ -58,13 +59,14 @@ export class World {
 
   // ---------- 식구 ----------
   actor(id: PandaId) { return this.actors.find((a) => a.id === id) ?? null; }
-  /** 저장된 식구대로 판다들을 만든다. 이미 있는 판다가 자랐으면 새 모습을 구워 바꿔 끼운다 */
+  /** 저장된 식구대로 판다들을 만든다. 이미 있는 판다가 자랐으면 새 모습을 구워 바꿔 끼운다. 이사하는 쌍둥이는 떠나는 장면까지 함께 있고, 식구가 아니게 된 판다는 사라진다 */
   syncActors() {
-    for (const p of game.family) {
-      const age = Math.round(game.age(p.id) * 20) / 20, old = this.actor(p.id); if (old && old.age === age) continue;
+    const guests = game.leaving, here = [...game.family, ...guests]; for (const a of [...this.actors]) if (!here.some((p) => p.id === a.id)) this.drop(a);
+    for (const p of here) {
+      const guest = guests.find((g) => g === p) ?? null, age = Math.round(ageOn(p, game.day) * 20) / 20, old = this.actor(p.id); if (old && old.age === age && old.panda.dna.seed === p.dna.seed) { old.guest = guest; continue; }
       const probe = new Panda(p.dna, age, 0.5), panda = new Panda(p.dna, age, this.pandaRes(age, probe.scale));
       if (old) { panda.t = old.panda.t; this.drop(old); }
-      const s = old ?? this.freeSpot(null) , a = new Actor(this, p.id, panda, s.x, s.y); if (a.newborn) { const i = p.id === 'hu' ? 1 : 0; /* 날이 바뀌어 새로 만들 때도 둘이 나란히 */ a.x = SPOTS.nest.x - 34 + i * 74; a.y = SPOTS.nest.y + i * 6; a.dir = i ? 1 : -1; panda.to('newborn', { dir: a.dir }); }
+      const s = old ?? this.freeSpot(null) , a = new Actor(this, p.id, panda, s.x, s.y); a.guest = guest; if (a.newborn) { const i = p.id === 'hu' ? 1 : 0; /* 날이 바뀌어 새로 만들 때도 둘이 나란히 */ a.x = SPOTS.nest.x - 34 + i * 74; a.y = SPOTS.nest.y + i * 6; a.dir = i ? 1 : -1; panda.to('newborn', { dir: a.dir }); }
       this.actors.push(a);
     }
     if (this.actors.some((a) => a.newborn) && !this.entities.some((e) => e === this.nest)) this.entities.push(this.nest); else if (!this.actors.some((a) => a.newborn)) this.entities = this.entities.filter((e) => e !== this.nest);
