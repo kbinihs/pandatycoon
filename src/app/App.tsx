@@ -82,7 +82,7 @@ export const needsInstallGuide = () => { if (!isIos() || isInstalled()) return f
 function Guardian({ close }: { close(): void }) {
   const g = useGame(), r = useRegistry(), [name, setName] = useState(g.state.keeper), [sure, setSure] = useState(false), [guide, setGuide] = useState(false), save = () => { const n = name.trim().slice(0, 8); if (n && n !== g.state.keeper) g.change((s) => { s.keeper = n; }); else setName(g.state.keeper); };
   if (guide) return <InstallGuide close={() => setGuide(false)} />;
-  return <Window title="보호자 메뉴" close={() => { save(); close(); }}><ul class="rows">
+  return <Window class="guardian" title="보호자 메뉴" close={() => { save(); close(); }}><ul class="rows">
     <li><span>사육사 이름</span><form onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }} onFocusOut={save}><NameInput value={name} onInput={setName} /></form></li>
     <li><span>소리</span><Button class="soft" aria-pressed={g.state.sound} onTap={() => g.change((s) => { s.sound = !s.sound; })}>{g.state.sound ? '켜짐' : '꺼짐'}</Button></li>
     <li><span>돌본 날 {g.day}일째</span>{sure ? <Button onTap={() => { close(); void village.skipDay(); }}>정말 넘기기</Button> : <Button class="soft" onTap={() => setSure(true)}>다음 날로 넘기기</Button>}</li>

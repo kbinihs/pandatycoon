@@ -5,7 +5,7 @@ import { changed, live, sfx } from './store';
 const K = 1.18, FALL = 1.15;
 export class Gift implements Entity {
   x: number; y = 752; r = 74; gone = false; opened = false; /** 연 뒤 흐른 시간 */ t = 0; private age = 0; private nudge = 0; private bounced = 0; private popped = false; private paid = false;
-  constructor(private w: World, private on: { pay(): void; cheer(): void }) {
+  constructor(private w: World, private on: { /** 나올 잎의 수 */ count(): number; pay(): void; cheer(): void }) {
     this.x = this.land(); w.entities.push(this); live.gift = { x: this.x, y: this.y, open: false, landed: false }; changed();
     w.actors.filter((a) => a.around && !a.asleep).sort((a, b) => b.temper.bold - a.temper.bold).forEach((a, i) => void a.brain.perform('giftcome', this.come(a, i), PRIO.social));
   }
@@ -29,7 +29,7 @@ export class Gift implements Entity {
       const u = this.age / FALL; if (u >= 1 && !live.gift?.landed) { sfx('bounce'); w.fx.burst('petal', this.x, this.y, { n: 8, k: 0.55, spread: 110, rise: 80, gravity: 160, life: 0.9, stagger: 0 }); live.gift = { x: this.x, y: this.y, open: false, landed: true }; changed(); }
       if (u > 1.42 && this.bounced < 1) { this.bounced = 1; sfx('bounce'); } if ((this.nudge += dt) > 2.8) this.nudge = 0; return;
     }
-    this.t += dt; if (this.t > 0.85 && !this.popped) { this.popped = true; sfx('fanfare'); this.on.cheer(); w.fx.burst('leaf', this.x, this.y - 90, { n: 16, k: 0.3, spread: 150, rise: 230, gravity: 300, life: 1.9, stagger: 0.03 }); w.fx.burst('star', this.x, this.y - 100, { n: 9, k: 0.9, spread: 170, rise: 120, gravity: 60, life: 1.6, stagger: 0.05 }); const s = w.camera.toScreen(this.x, this.y - 80); live.fly = { x: s.x, y: s.y, key: Date.now() }; changed(); }
+    this.t += dt; if (this.t > 0.85 && !this.popped) { this.popped = true; sfx('fanfare'); this.on.cheer(); w.fx.burst('leaf', this.x, this.y - 90, { n: 16, k: 0.3, spread: 150, rise: 230, gravity: 300, life: 1.9, stagger: 0.03 }); w.fx.burst('star', this.x, this.y - 100, { n: 9, k: 0.9, spread: 170, rise: 120, gravity: 60, life: 1.6, stagger: 0.05 }); const s = w.camera.toScreen(this.x, this.y - 80); live.fly = { x: s.x, y: s.y, n: this.on.count(), key: Date.now() }; changed(); }
     if (this.t > 1.75 && !this.paid) { this.paid = true; this.on.pay(); } if (this.t > 4.2) { this.gone = true; live.gift = null; changed(); }
   }
   draw(g: Ctx) {

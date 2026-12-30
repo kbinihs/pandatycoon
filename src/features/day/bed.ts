@@ -11,6 +11,8 @@ export const BED_ORDER: PandaId[] = ['gom', 'mom', 'dad', 'hu', 'first'];
 
 function* slumber(a: Actor, w: World): Script { while (w.time !== 'day') { if (a.panda.expr !== 'asleep' && !a.asleep && a.panda.pose !== 'cradle') return; yield; } }
 function* yawn(a: Actor): Script { a.express('yawn', 1.6); bus.emit('sfx', { name: 'yawn', panda: a.id }); yield* a.pose('stretch', { sec: 0.5 }); yield* a.wait(1.1); yield* a.pose('sit', { sec: 0.5 }); a.express('sleepy', 60); }
+/** 해질녘에 가끔: 크게 하품하고 눈을 비빈다. 잠들지는 않는다 */
+export function* drowsy(a: Actor): Script { if (a.panda.pose !== 'sit') yield* a.pose('sit', { sec: 0.5 }); bus.emit('sfx', { name: 'yawn', panda: a.id }); yield* a.react('bigyawn'); a.express('sleepy', 4); yield* a.wait(2); }
 export function* toBed(a: Actor, w: World): Script {
   a.panda.held = null; yield* a.pose('sit', { sec: 0.6 });
   if (nurse(a, w)) { yield* a.walkTo(SPOTS.nest.x + 4, SPOTS.nest.y - 12); yield* a.pose('sit'); yield* yawn(a); while (w.time !== 'day') yield* cradle(a, w, 600); return; }

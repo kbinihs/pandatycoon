@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { almost, EASY, factsOf, granted, groupOf, iconOf, wish, type Wish } from '../src/features/day/rules';
-import { able, mend, newbornOf, pickWishes, possible, strictOn, themeOn, type Past, type Scene } from '../src/features/day/wishes';
+import { able, mend, newbornOf, pickWishes, possible, renewWishes, strictOn, themeOn, type Past, type Scene } from '../src/features/day/wishes';
 import { nudgeText, wishText } from '../src/features/day/words';
-import { ABILITY, FAMILY, PRICE, SLOT_IDS, WISH, type PandaId } from './wish-data';
+import { ABILITY, CLOCK, FAMILY, PRICE, SLOT_IDS, WISH, type PandaId } from './wish-data';
 
 const GOODS = Object.keys(PRICE) as (keyof typeof PRICE)[];
 const familyOn = (day: number) => FAMILY.filter((p) => p.bornDay <= day).map(({ id, growth, bornDay }) => ({ id, growth, bornDay }));
@@ -19,6 +19,13 @@ const HOMES: Record<string, (day: number) => Pick<Scene, 'placed' | 'owned' | 'l
 function live(home: (day: number) => Pick<Scene, 'placed' | 'owned' | 'leaves'>, days = 120) {
   let past: Past[] = []; const asked: string[] = [], out: { scene: Scene; wishes: Wish[]; past: Past[]; asked: string[]; theme?: string }[] = [];
   for (let day = 1; day <= days; day++) { const scene: Scene = { day, family: familyOn(day), ...home(day) }, plan = pickWishes(scene, past, asked); out.push({ scene, wishes: plan.wishes, theme: plan.theme, past: structuredClone(past), asked: [...asked] }); past = [...past.filter((p) => p.day >= day - WISH.gap), { day, ids: plan.wishes.map((w) => w.id) }]; for (const w of plan.wishes) if (w.what === 'ride') asked.push('ride:' + w.x); }
+  return out;
+}
+/** 하루에 네 번, 새 부탁이 올 때마다 다 들어주는(left: 마지막 몇 개는 남겨 두는) 아이 */
+function busy(home: (day: number) => Pick<Scene, 'placed' | 'owned' | 'leaves'>, left = 0, days = 120) {
+  let past: Past[] = []; const asked: string[] = [], out: { scene: Scene; wishes: Wish[]; kept: Wish[]; fresh: Wish[]; wave: number }[] = [];
+  for (let day = 1; day <= days; day++) { const scene: Scene = { day, family: familyOn(day), ...home(day) }, today: string[] = []; let tasks: Wish[] = [];
+    for (const wave of CLOCK.wishes) { const done = tasks.slice(0, 4 - left).map((w) => w.id), kept = tasks.filter((w) => !done.includes(w.id)), next = wave === CLOCK.wishes[0] ? pickWishes(scene, past, asked).wishes : renewWishes(scene, tasks, done, past, asked, wave), fresh = next.filter((w) => !kept.includes(w)); out.push({ scene, wishes: next, kept, fresh, wave }); tasks = next; today.push(...fresh.map((w) => w.id)); past = [...past.filter((p) => p.day >= day - WISH.gap && p.day !== day), { day, ids: [...today] }]; for (const w of fresh) if (w.what === 'ride') asked.push('ride:' + w.x); } }
   return out;
 }
 /** 규칙과 따로 쓴 "할 수 있는지" 검사. able 과 같은 실수를 하지 않게 표를 직접 본다 */
@@ -46,6 +53,17 @@ describe.each(Object.entries(HOMES))('판다의 부탁 1~120일: %s', (_name, ho
   it('"꼭 이 판다"는 정해진 수만큼만, 이삼일째에는 하나', () => { for (const { scene, wishes } of days) expect([scene.day, wishes.filter(isStrict).length <= strictOn(scene.day)]).toEqual([scene.day, true]); for (const d of [2, 3]) expect(days[d - 1].wishes.filter(isStrict).length).toBe(1); });
   it('모든 부탁에 글과 그림이 있다', () => { for (const { wishes } of days) for (const w of wishes) { const t = wishText(w, (id) => FAMILY.find((f) => f.id === id)!.name); expect(t.length).toBeGreaterThan(4); expect(t.length).toBeLessThan(28); expect(iconOf(w)).toBeTruthy(); } });
 });
+describe.each(Object.entries(HOMES))('하루 네 번 새 부탁 1~120일: %s', (_name, home) => {
+  it.each([0, 1, 3])('늘 넷이고, 할 수 있는 것이고, 같은 날 되풀이하지 않는다(남긴 것 %i개)', (left) => {
+    const list = busy(home, left), byDay = new Map<number, string[]>();
+    for (const { scene, wishes, kept, fresh, wave } of list) {
+      const at = [scene.day, wave]; expect([...at, wishes.length, new Set(wishes.map((w) => w.id)).size]).toEqual([...at, 4, 4]); for (const w of kept) expect(wishes).toContain(w); expect(wishes.some((w) => w.what === 'feed') && wishes.some((w) => EASY.includes(w.what))).toBe(true); expect(wishes.filter(isStrict).length <= Math.max(strictOn(scene.day), kept.filter(isStrict).length)).toBe(true);
+      const seen = byDay.get(scene.day) ?? []; byDay.set(scene.day, seen); for (const w of fresh) { expect([...at, w.id, possible(scene, w), seen.includes(w.id)]).toEqual([...at, w.id, true, false]); seen.push(w.id); for (const p of w.who.length ? w.who : w.by ? [w.by] : []) expect([...at, w.id, impossible({ scene, w, p })]).toEqual([...at, w.id, null]); }
+      if (!left) expect([...at, new Set(wishes.map((w) => w.what + ':' + (w.x ?? ''))).size]).toEqual([...at, 4]); if (scene.day > 1 && !left) { const n: Record<string, number> = {}; for (const w of wishes) n[groupOf(w)] = (n[groupOf(w)] ?? 0) + 1; expect([...at, Math.max(...Object.values(n)) <= WISH.perGroup, new Set(wishes.flatMap((w) => (w.by ? [w.by] : w.who))).size >= 3]).toEqual([...at, true, true]); }
+    }
+  });
+});
+it('다 들어주는 아이에게도 어제 것이 되도록 다시 나오지 않는다', () => { for (const [name, home] of Object.entries(HOMES)) { const l = busy(home), ids = (d: number) => l.filter((q) => q.scene.day === d).flatMap((q) => q.fresh.map((w) => w.id)); let again = 0; for (let d = 6; d <= 120; d++) again += ids(d).filter((i) => ids(d - 1).includes(i)).length; expect([name, again / (115 * 16) < 0.1]).toEqual([name, true]); } });
 describe('고르게 나오는지', () => {
   it('다섯 갈래가 열흘마다 다 나온다', () => { const days = live(HOMES['하나씩 사는 집']); for (let i = 1; i + 10 <= days.length; i++) { const seen = new Set(days.slice(i, i + 10).flatMap((d) => d.wishes.map(groupOf))); expect([i, [...seen].sort()]).toEqual([i, ['food', 'health', 'heart', 'home', 'play']]); } });
   it('첫날은 배우는 날: 누구에게든 네 가지', () => expect(live(HOMES['빈 마을'], 1)[0].wishes.map((w) => [w.what, w.by, w.who.length])).toEqual([['pet', undefined, 0], ['feed', undefined, 0], ['hug', undefined, 0], ['play', undefined, 0]]));
