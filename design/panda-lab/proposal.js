@@ -100,9 +100,9 @@ new Stage($('#cover'), {
 const CARDS = [
   { dna: mom, c: '#f9dfc6', who: '엄마 파니', h: '다정하고 꼼꼼한 엄마', li: ['아기를 제일 먼저 챙겨요', '깜짝깜짝 잘 놀라요', '뭐든 골고루 잘 먹어요'], p: [['버릇', '대나무 껍질을 하나하나 벗겨 먹어요']], clue: ['동그란 눈무늬', '등에 U 모양'], act: { age: 3, arms: 'eat', k: 0.98 } },
   { dna: dad, c: '#d3e1ea', who: '아빠 판돌', h: '엉뚱한 장난꾸러기 아빠', li: ['사람을 좋아해서 먼저 다가와요', '맛있는 죽순만 골라 먹어요', '아기들이랑 장난치는 걸 좋아해요'], p: [['버릇', '누워서 배 위에 대나무를 올려놓고 먹어요']], clue: ['축 처진 큰 눈무늬', '등에 V 모양'], act: { age: 3, pose: 'lounge', k: 0.60, dx: 0.075 } },
-  { dna: first, c: '#f8d5d2', who: '첫째 판디', h: '세은이를 제일 좋아하는 관심쟁이', li: ['세은이가 오면 제일 먼저 달려와요', '다리에 꼭 매달려요', '더 놀고 싶어서 나무에서 안 내려와요'], p: [['닮은 곳', '삐죽 머리는 아빠, 동그란 눈무늬는 엄마']], clue: ['삐죽 머리', '등에 U 모양'], act: { k: 1.5 } },
-  { dna: gom, c: '#f5e8bd', who: '쌍둥이 아기', name: 'gom', later: 1, h: '생각이 많은 신중이', li: ['새 장난감은 멀리서 먼저 구경해요', '놀라면 눈이 동그래져요', '늘 같은 자리를 좋아해요'], p: [['', '이름은 세은이가 지어 주세요']], clue: ['작은 귀', '등에 V 모양'], act: { k: 1.5 } },
-  { dna: hu, c: '#d5e8cd', who: '쌍둥이 아기', name: 'hu', later: 1, h: '먼저 뛰어드는 씩씩이', li: ['일단 달려가서 만져 봐요', '청소하면 빗자루를 붙잡아요', '좁은 곳에 쏙 끼어서 자요'], p: [['', '이름은 세은이가 지어 주세요']], clue: ['큰 귀', '등에 U 모양'], act: { k: 1.46 } },
+  { dna: first, c: '#f8d5d2', who: '첫째 판디', h: 'joy를 제일 좋아하는 관심쟁이', li: ['joy가 오면 제일 먼저 달려와요', '다리에 꼭 매달려요', '더 놀고 싶어서 나무에서 안 내려와요'], p: [['닮은 곳', '삐죽 머리는 아빠, 동그란 눈무늬는 엄마']], clue: ['삐죽 머리', '등에 U 모양'], act: { k: 1.5 } },
+  { dna: gom, c: '#f5e8bd', who: '쌍둥이 아기', name: 'gom', later: 1, h: '생각이 많은 신중이', li: ['새 장난감은 멀리서 먼저 구경해요', '놀라면 눈이 동그래져요', '늘 같은 자리를 좋아해요'], p: [['', '이름은 joy가 지어 주세요']], clue: ['작은 귀', '등에 V 모양'], act: { k: 1.5 } },
+  { dna: hu, c: '#d5e8cd', who: '쌍둥이 아기', name: 'hu', later: 1, h: '먼저 뛰어드는 씩씩이', li: ['일단 달려가서 만져 봐요', '청소하면 빗자루를 붙잡아요', '좁은 곳에 쏙 끼어서 자요'], p: [['', '이름은 joy가 지어 주세요']], clue: ['큰 귀', '등에 U 모양'], act: { k: 1.46 } },
 ];
 $('#cards').innerHTML = CARDS.map((q, i) => `${i === 3 ? '<p class="twins">쌍둥이는 등 무늬로 알아봐요. V랑 U!</p>' : ''}
 <article class="card" style="--c:${q.c}"><div class="stage"><canvas id="card-${i}" role="button" tabindex="0" aria-label="${q.who} 판다, 톡 누르면 반응해요"></canvas>${q.later ? '<span class="later">나중에 태어나요</span>' : ''}</div>
@@ -168,7 +168,7 @@ function sync() {
   [...favBox.children].forEach((b, i) => { const on = b.dataset.v === state.fav; b.setAttribute('aria-checked', on); b.tabIndex = on || (!state.fav && i === 0) ? 0 : -1; });
   for (const b of $('#opts-play').children) b.setAttribute('aria-checked', state.play.includes(b.dataset.v));
   if ($('#wish').value !== state.wish) $('#wish').value = state.wish;
-  $('#result').value = ['세은이의 선택', `쌍둥이 이름: ${twins.some(Boolean) ? `신중이는 ${twins[0] || none}, 씩씩이는 ${twins[1] || none}` : none}`, `제일 마음에 드는 판다: ${state.fav || none}`, `제일 먼저 해 보고 싶은 것: ${JOBS.map((q) => q.t).filter((t) => state.play.includes(t)).join(', ') || none}`, `판다 마을에 있었으면 하는 것: ${state.wish.trim() || none}`].join('\n');
+  $('#result').value = ['joy의 선택', `쌍둥이 이름: ${twins.some(Boolean) ? `신중이는 ${twins[0] || none}, 씩씩이는 ${twins[1] || none}` : none}`, `제일 마음에 드는 판다: ${state.fav || none}`, `제일 먼저 해 보고 싶은 것: ${JOBS.map((q) => q.t).filter((t) => state.play.includes(t)).join(', ') || none}`, `판다 마을에 있었으면 하는 것: ${state.wish.trim() || none}`].join('\n');
   const r = $('#result'); r.style.height = 'auto'; r.style.height = r.scrollHeight + 8 + 'px'; $('#copied').textContent = '';
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* 저장이 막혀도 괜찮다 */ }
 }
