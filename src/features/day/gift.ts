@@ -12,7 +12,7 @@ export class Gift implements Entity {
   private spot(a: Actor) { const big = a.age >= 2.2, side = a.role === 'mom' ? -1 : a.role === 'dad' ? 1 : a.id === 'first' ? -1 : a.id === 'hu' ? 1 : -1; return big ? { x: this.x + side * 122, y: 664 } : a.id === 'gom' ? { x: this.x - 232, y: 742 } : { x: this.x + side * 128, y: 772 }; }
   /** 떨어질 자리: 화면 안에서, 아이가 시킨 일을 하느라 비켜 주지 못하는 판다에게 가리지 않는 곳 */
   private land(): number {
-    const { w } = this, c = w.camera, half = Math.max(0, c.viewW / 2 - 90), busy = w.actors.filter((a) => a.brain.prio >= PRIO.asked && a.y > 700); let best = c.x, top = -1e9;
+    const { w } = this, c = w.camera, half = Math.max(0, c.viewW / 2 - 90), busy = w.actors.filter((a) => a.brain.prio >= PRIO.asked && (a.sortY ?? a.y) > this.y - 30); let best = c.x, top = -1e9;
     for (let d = -half; d <= half; d += 24) { const x = clamp(c.x + d, GROUND.x0 + 120, GROUND.x1 - 120), score = -Math.abs(x - c.x) * 0.3 - busy.reduce((s, a) => s + Math.max(0, a.width / 2 + 60 - Math.abs(a.x - x)), 0); if (score > top) { top = score; best = x; } } return busy.length ? best : clamp(c.x, GROUND.x0 + 120, GROUND.x1 - 120);
   }
   /** 무엇일까? 가까이 와서 들여다본다 */

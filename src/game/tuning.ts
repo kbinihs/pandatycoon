@@ -119,6 +119,7 @@ export const PLAY = {
 export const DAY = {
   /** 문지르기가 어려우면 이만큼 톡톡 눌러도 쓰다듬기로 친다 */ tapsToPet: 4,
   /** 도장과 도장 사이(초), 넷째 도장 뒤 선물이 오기까지, 선물을 연 뒤 해가 지기까지 */ stampGap: 1, giftAfter: 1.6, duskAfter: 6,
+  /** 시킨 일을 하는 판다가 있으면 넷째 도장 뒤 이만큼(초)까지는 끝나기를 기다렸다가 선물이 온다 */ giftWait: 10,
   /** 하늘이 물드는 시간, 밤이 되는 시간(초) */ duskSec: 9, nightSec: 9,
   /** 한 마리씩 잠자리로 가는 간격, 다 안 자도 밤이 되는 시간(초) */ bedGap: 2.4, nightMax: 55,
   /** 모두 잠든 뒤 일기가 펼쳐지기까지(초) */ diaryAfter: 3.5,

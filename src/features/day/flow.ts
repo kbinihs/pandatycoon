@@ -81,7 +81,7 @@ export class Flow {
     const wait = s.done.find((k) => !live.shown.has(k));
     if (wait && t > this.lastStamp + DAY.stampGap) { this.lastStamp = t; live.shown.add(wait); live.fresh = wait; sfx('stamp'); changed(); } // 안아 주는 동안 찍힌 것은 돌아온 뒤에 보여 준다
     if (this.photoAt && t > this.photoAt) { this.photoAt = 0; if (s.phase !== 'night' && w.time === 'day') this.shoot(); } this.guide(dt);
-    if (s.gifts && !this.gift && !wait && t > this.lastStamp + DAY.giftAfter && this.turn()) this.bring(); if (this.gift?.gone) this.gift = null;
+    if (s.gifts && !this.gift && !wait && t > this.lastStamp + DAY.giftAfter && (t > this.lastStamp + DAY.giftWait || !w.actors.some((a) => a.brain.prio >= PRIO.asked)) && this.turn()) this.bring(); if (this.gift?.gone) this.gift = null;
     if (s.phase === 'dusk' && !this.gift && t > this.openedAt + DAY.duskAfter) this.sunset(dt); if (s.phase === 'night') this.night();
   }
   /** 곧 쓸 포즈를 미리 굽는다 */
