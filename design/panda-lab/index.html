@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>판다 가족 스케치북</title>
+<style>
+:root{--ink:#5b4a43;--soft:#8d7a6e;--paper:#faf6ec}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:"Gowun Dodum","NanumSquareRound","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;word-break:keep-all}
+main{max-width:820px;margin:0 auto;padding:26px 0 40px}
+h1{font-size:27px;margin:0 26px 18px}h2{font-size:20px;margin:22px 26px 4px}
+canvas{display:block;width:100%;height:auto;touch-action:manipulation;cursor:pointer}
+.cap{position:relative;height:46px;font-size:16px;line-height:1.35;text-align:center}.cap span{position:absolute;transform:translateX(-50%);white-space:nowrap}.cap small{display:block;color:var(--soft);font-size:13px}
+#fallback{display:none;margin:26px;padding:16px;background:#fbe9dc;border-radius:12px}
+</style></head><body><main>
+<h1>판다 가족 스케치북</h1>
+<p id="fallback">이 페이지는 웹 서버로 열어야 그림이 보여요. 폴더에서 <code>python3 -m http.server</code>를 실행한 뒤 접속해 주세요.</p>
+<canvas id="family"></canvas>
+<div class="cap"><span style="left:17.8%">보름<small>엄마</small></span><span style="left:36.6%">분홍이<small>삐죽 머리</small></span><span style="left:51%">곰곰이<small>작은 귀</small></span><span style="left:65.4%">후다닥<small>큰 귀</small></span><span style="left:82.7%">든든<small>아빠</small></span></div>
+<h2>분홍이가 자라요</h2><canvas id="growth"></canvas>
+<div class="cap"><span style="left:13.6%">갓 태어났어요</span><span style="left:32.7%">아기</span><span style="left:54.6%">어린이</span><span style="left:82%">어른</span></div>
+<h2>곰곰이의 표정</h2><canvas id="faces"></canvas>
+<div class="cap" style="height:26px"><span style="left:11%">편안해요</span><span style="left:30.5%">행복해요</span><span style="left:50%">졸려요</span><span style="left:69.5%">궁금해요</span><span style="left:89%">삐졌어요</span></div>
+<h2>이런 모습도 있어요</h2><canvas id="poses1"></canvas>
+<div class="cap" style="height:26px"><span style="left:19%">냠냠 대나무</span><span style="left:53%">발라당 뒹굴뒹굴</span><span style="left:82%">뒷모습</span></div>
+<canvas id="poses2"></canvas>
+<div class="cap" style="height:26px"><span style="left:28%">어슬렁어슬렁</span><span style="left:73%">쿨쿨</span></div>
+</main>
+<script>if(location.protocol==='file:')document.getElementById('fallback').style.display='block'</script>
+<script type="module" src="showcase.js"></script></body></html>

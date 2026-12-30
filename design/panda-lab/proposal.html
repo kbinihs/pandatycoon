@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>판다 마을 캐릭터 제안서</title>
+<meta name="claude:search" content="판다 가족을 돌보는 어린이용 힐링 게임의 캐릭터 소개와 선택 페이지입니다. 수채화 동화책 느낌의 엄마, 아빠, 아기 판다가 화면에서 살아 움직이고, 톡 누르면 저마다 다르게 반응합니다. 성격과 생김새, 자라는 모습, 게임에서 할 일을 보고 이름과 하고 싶은 놀이를 골라 결과를 글로 복사할 수 있습니다. 육성 게임 기획안, 캐릭터 디자인 시안으로도 볼 수 있습니다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<link rel="stylesheet" href="proposal.css">
+</head>
+<body>
+
+<header class="cover">
+  <canvas id="cover" role="img" aria-label="풀밭에 모여 앉은 판다 가족 다섯 마리"></canvas>
+  <div class="cover-text">
+    <h1>세은이의 판다 마을</h1>
+    <p>세은 사육사님, 판다 가족을 소개할게요</p>
+  </div>
+  <p class="hint">판다를 톡 눌러 보세요</p>
+</header>
+
+<main>
+  <section class="band family" aria-labelledby="h-family">
+    <h2 id="h-family">판다 가족</h2>
+    <div id="cards" class="cards"></div>
+    <div class="mix">
+      <p class="big"><span>아기는 엄마랑 아빠를 섞어서 닮아요.</span> <span>그래서 세은이의 아기 판다는 세상에 하나뿐이에요.</span></p>
+      <canvas id="mixbaby" role="button" tabindex="0" aria-label="새로 만난 아기 판다"></canvas>
+      <button id="another" class="btn" type="button">다른 아기도 볼래요</button>
+    </div>
+  </section>
+
+  <section class="band grow" aria-labelledby="h-grow">
+    <h2 id="h-grow">이렇게 자라요</h2>
+    <canvas id="cradle" role="button" tabindex="0" aria-label="갓 태어난 아기를 품에 안은 엄마 판다"></canvas>
+    <div id="growth" class="growth"></div>
+    <ol id="firsts" class="firsts"></ol>
+    <p class="big"><span>세은이가 돌본 날만큼 자라요.</span> <span>며칠 쉬어도 판다는 잘 지내고 있어요.</span></p>
+  </section>
+
+  <section class="band jobs" aria-labelledby="h-jobs">
+    <h2 id="h-jobs">세은이가 하는 일</h2>
+    <div id="tiles" class="tiles"></div>
+  </section>
+
+  <section class="band choose" aria-labelledby="h-choose">
+    <h2 id="h-choose">세은이가 정해 주세요</h2>
+    <div class="ask">
+      <canvas id="ask-mom" class="face" role="button" tabindex="0" aria-label="엄마 판다"></canvas>
+      <fieldset id="q-mom"><legend>엄마 이름</legend><div class="opts" data-name="mom"></div><input id="own-mom" type="text" maxlength="12" aria-label="엄마 이름 직접 짓기" placeholder="여기에 써 주세요" autocomplete="off" hidden></fieldset>
+    </div>
+    <div class="ask">
+      <canvas id="ask-dad" class="face" role="button" tabindex="0" aria-label="아빠 판다"></canvas>
+      <fieldset id="q-dad"><legend>아빠 이름</legend><div class="opts" data-name="dad"></div><input id="own-dad" type="text" maxlength="12" aria-label="아빠 이름 직접 짓기" placeholder="여기에 써 주세요" autocomplete="off" hidden></fieldset>
+    </div>
+    <fieldset class="wide"><legend>제일 먼저 해 보고 싶은 것 <small>여러 개 골라도 돼요</small></legend><div class="opts" id="opts-play"></div></fieldset>
+    <div class="wide"><label class="legend" for="wish">판다 마을에 있었으면 하는 것</label><textarea id="wish" rows="3" maxlength="400"></textarea></div>
+    <div class="wide result">
+      <label class="legend" for="result">세은이의 선택</label>
+      <textarea id="result" rows="6" readonly></textarea>
+      <button id="copy" class="btn" type="button">세은이의 선택 복사하기</button>
+      <p id="copied" role="status"></p>
+    </div>
+  </section>
+
+  <section class="band guardian">
+    <details><summary>보호자용</summary><div id="guardian-notes">
+      <h3>설계의 중심 문장</h3>
+      <p>판다는 아이를 기다리며 슬퍼하는 존재가 아니라, 자기 삶을 살다가 아이가 오면 반가워하는 존재입니다. 방치에 따른 벌, 압박 알림, 죄책감 유발을 모두 이 문장으로 배제합니다.</p>
+
+      <h3>캐릭터를 이루는 것</h3>
+      <div class="scroll"><table class="kv">
+        <tr><th>구성요소</th><th>내용</th></tr>
+        <tr><td>생김새 유전자</td><td>연속값 19개: 눈무늬 크기·기울기·모양, 귀, 얼굴형, 볼, 주둥이, 털색, 먹색, 정수리 털, 체형, 등 무늬(V/U) 등. 아기는 엄마·아빠 값을 섞고 작은 변이를 받습니다.</td></tr>
+        <tr><td>성격 4축</td><td>대담함, 활발함, 붙임성, 먹성. 같은 상황에서 판다마다 다른 행동을 고르게 하는 값입니다.</td></tr>
+        <tr><td>버릇</td><td>개체마다 직접 쓴 고유 행동: 먹는 방식, 좋아하는 자리, 자는 자세.</td></tr>
+        <tr><td>성장</td><td>분홍이 → 무늬 → 눈 뜨기 → 걸음마 → 나무 타기 → 독립. 단계마다 새 동작, 새 먹이, 새 교감 방식이 열립니다.</td></tr>
+        <tr><td>기억</td><td>처음 한 일과 좋아하게 된 놀이를 기록해 사진첩과 행동에 반영합니다.</td></tr>
+      </table></div>
+
+      <h3>상호작용 원칙</h3>
+      <ul>
+        <li>배고픔·졸림은 게이지가 아니라 몸짓과 그림 말풍선으로 보여 줍니다.</li>
+        <li>누르면 귀와 눈이 먼저, 몸은 조금 뒤에 반응합니다. 누를 때마다 같은 반응이 나오지 않게 합니다.</li>
+        <li>모든 조작은 탭으로 할 수 있습니다. 끌기는 선택입니다.</li>
+        <li>교감 방식이 성장에 따라 바뀝니다: 안기 → 다리에 매달리기 → 나란히 앉기 → 창 너머 하이파이브.</li>
+        <li>쓰다듬기와 놀아 주기에는 보상 화폐를 주지 않습니다.</li>
+      </ul>
+
+      <h3>게임 구조</h3>
+      <div class="scroll"><table class="kv">
+        <tr><th>층</th><th>내용</th></tr>
+        <tr><td>한 번의 플레이</td><td>5~10분. 도착 인사 → 돌봄 2~3가지 → 놀이 → 사진·브이로그 → 판다가 잠들며 마무리.</td></tr>
+        <tr><td>장기</td><td>성장은 달력이 아니라 '돌본 날'로 셉니다. 쉬어도 잃는 것이 없습니다. 첫째가 다 자라 옆집으로 독립하면 쌍둥이가 태어납니다.</td></tr>
+        <tr><td>타이쿤</td><td>화폐 1종. 사진과 브이로그를 본 관람객의 그림 편지와 함께 받고, 판다가 실제로 쓰는 시설(해먹, 연못, 새 집)에 씁니다.</td></tr>
+        <tr><td>공간</td><td>엄마와 아기 집, 아빠 집(옆집), 먹이 준비실, 사진첩·브이로그 방, 독립한 아이의 새 집.</td></tr>
+      </table></div>
+
+      <h3>넣지 않는 것</h3>
+      <ul>
+        <li>판다의 죽음, 병, 야윔</li>
+        <li>"판다가 기다려요" 알림, 우는 얼굴</li>
+        <li>연속 출석 기록, 놓치면 사라지는 보상, 대기 타이머</li>
+        <li>광고, 결제, 뽑기</li>
+        <li>구독자 수, 좋아요 수, 사진 점수</li>
+      </ul>
+
+      <h3>실제 판다와 게임의 차이</h3>
+      <div class="scroll"><table>
+        <tr><th>실제</th><th>게임</th></tr>
+        <tr><td>갓난 판다는 분홍빛이고 1~2주에 무늬가 비칩니다.</td><td>그대로 반영합니다.</td></tr>
+        <tr><td>아빠 판다는 육아에 참여하지 않고 따로 삽니다.</td><td>옆집에 살며 창 너머로 인사합니다.</td></tr>
+        <tr><td>앞구르기는 기분이 좋을 때도, 싫을 때도, 요구할 때도 합니다.</td><td>행복 표시로 쓰지 않습니다.</td></tr>
+        <tr><td>물구나무 영역표시는 거의 어른 수컷만 합니다.</td><td>아빠 전용 재롱입니다.</td></tr>
+        <tr><td>다 큰 판다는 사육사가 안아 주지 않습니다.</td><td>자라면 교감 방식이 바뀝니다.</td></tr>
+        <tr><td>해외에서 태어난 판다는 만 4세 전에 중국으로 갑니다.</td><td>넣지 않습니다. '옆집으로 독립'으로 바꿉니다.</td></tr>
+      </table></div>
+
+      <h3>그림과 저장</h3>
+      <ul>
+        <li>이 페이지의 판다는 그림 파일이 아니라 코드가 그린 것이고, 게임에 들어갈 방식 그대로입니다.</li>
+        <li>실존 판다의 이름과 '○바오' 형식은 쓰지 않습니다.</li>
+        <li>설치형 웹앱으로 만들고 기기 안에 저장합니다. 파일 백업을 함께 두고, 계정 저장은 나중에 보호자 계정 방식으로 확장합니다.</li>
+      </ul>
+
+      <h3>아직 확인하지 못한 것</h3>
+      <ul>
+        <li>실제 태블릿과 iPad Safari에서의 속도와 저장 동작. 지금까지는 데스크톱 Chromium에서만 확인했습니다.</li>
+        <li>조사 근거 대부분은 검색 발췌 기준이며 원문 대조를 하지 못했습니다.</li>
+        <li>현재 그림 방식의 한계: 팔에 관절이 없고, 옆얼굴과 연속 구르기는 시점별로 따로 그려야 합니다. 아빠의 물구나무서기는 아직 그림이 없습니다.</li>
+        <li>판다가 사랑스러운지는 세은이가 판정합니다.</li>
+      </ul>
+    </div></details>
+  </section>
+</main>
+
+<script type="module" src="proposal.js"></script>
+</body>
+</html>

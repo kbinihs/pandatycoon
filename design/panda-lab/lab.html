@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#f3efe2}canvas{display:block}</style><canvas id="c"></canvas>
+<script type="module">
+import { Panda } from './panda.js'; import { PRESETS } from './dna.js'; import { stats } from './paint.js';
+const q = new URLSearchParams(location.search), specs = JSON.parse(q.get('s')), W = +(q.get('w') || 820), H = +(q.get('h') || 420), dpr = devicePixelRatio;
+const c = document.getElementById('c'); c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px'; const g = c.getContext('2d');
+const ps = specs.map((s) => [new Panda(PRESETS[s.p], { ...s, res: s.k * dpr * 1.1 }), s]);
+ps.forEach(([p, s]) => { if (s.baby) p.baby = new Panda(PRESETS.first, { age: 0, res: s.k * dpr }); }); window.ps = ps; window.tap = () => ps.forEach(([p]) => p.tap()); window.go = (sec) => { for (let i = 0; i < sec * 60; i++) ps.forEach(([p]) => p.update(1 / 60)); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#eef0dc'; g.fillRect(0, 0, W, H); ps.forEach(([p, s]) => p.draw(g, s.x, s.y, s.k)); };
+go(0.3); window.stats = stats; window.ready = true;
+</script>
