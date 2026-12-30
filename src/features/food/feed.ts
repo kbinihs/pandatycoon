@@ -88,7 +88,7 @@ export class Feeder {
   /** 아직 대나무가 어려운 아기: 앙 물어 보지만 쏙 빠진다. 두 번 해 보고 깔깔 웃는다 */
   private *slip(a: Actor, m: Held): Script {
     const q: Meal = { a, w: this.w, m, taste: 1, bitten: true, savor() {} }; if (a.id === 'gom') yield* sniff(q, 0.6);
-    m.bite = 0.2; yield* a.pose('eat-two', { sec: 0.4 }); a.express('cheery', 1.4); yield* glide(m, 'bite', 1, a.id === 'hu' ? 0.15 : 0.45); m.chew = 0.8; for (let i = 0; i < 3; i++) { sfx('munch', a); yield* a.wait(0.22); } m.chew = 0; yield* fumble(q, a.x > this.w.camera.x ? -1 : 1);
+    m.bite = 0.2; yield* a.pose('eat-two', { sec: 0.4 }); a.express('cheery', 1.4); yield* glide(m, 'bite', 1, a.id === 'hu' ? 0.15 : 0.45); m.chew = 0.8; for (let i = 0; i < 3; i++) { sfx('munch', a); yield* a.wait(0.4); } m.chew = 0; yield* fumble(q, a.x > this.w.camera.x ? -1 : 1);
     m.bite = 0.2; yield* a.pose('eat-two', { sec: 0.35 }); a.express('composed', 1.2); yield* glide(m, 'bite', 1, 0.5); m.chew = 0.8; yield* a.wait(0.5); m.chew = 0; a.express('surprised', 0.8); sfx('bounce', a); this.leave(a, m, a.x > this.w.camera.x ? -1 : 1); m.level = 4; yield* a.pose('sit', { sec: 0.3 }); a.panda.lookAt(0, 0.15, 2); yield* a.wait(0.7); a.express('happy', 2.2); yield* a.react('giggle'); a.say(foodIcon(pick(['milk', 'apple'])), 2); this.say('slip' + a.id, `${a.rec.name}에게 대나무는 아직 미끄러워요`); yield* a.wait(1);
   }
   /** 땅에 놓인 먹이를 보고 누가 올까: 먹고 싶고, 가깝고, 씩씩한 판다부터 */

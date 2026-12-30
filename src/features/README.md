@@ -50,7 +50,7 @@ registerFeature({
 - **하늘빛**: `world.setTime('day' | 'dusk' | 'night', 초)`. 밤이면 판다들이 알아서 더 잔다.
 - **축하·선물 장면**: `const back = ui.hush()`로 도구 줄을 숨기고 `ui.scene((close) => <…/>)`. 끝나면 `back()`. `milestone`은 새 하루가 열릴 때 나오므로 모아 두었다가 `greeted`가 오면 보여 준다.
 - **기능끼리**: `bus`로만. 새 사건은 자기 파일에서 `declare module '../../game/events' { interface GameEvents { … } }`.
-- **소리**: `bus.emit('sfx', { name })`으로 부탁만 한다. 지금 나오는 이름: tap, pop, purr, found, hug, pat, sleep. 소리 기능이 듣고 `game.state.sound`를 지킨다.
+- **소리**: `bus.emit('sfx', { name })`으로 부탁만 한다. 이름은 `sound/recipes.ts`에 있고, 먹는 소리는 `bite-`·`chew-`·`nibble-`·`swallow-` 뒤에 먹이 이름을 붙인다(`chew-apple`). 귀 없이 살피려면 `node tools/sound.cjs`. 소리 기능이 듣고 `game.state.sound`를 지킨다.
 - **조정값**은 `src/game/tuning.ts`, 화면 문장은 짧은 한 문장. 이름 뒤 조사는 `josa(이름, '이/가')`.
 
 ## 확인

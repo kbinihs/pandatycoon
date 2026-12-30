@@ -1,14 +1,14 @@
 import { lerp } from '../paint';
 import { definePose, headAt, place } from '../pose';
 import { group } from '../frame';
-import { chewJaw, foodScale, morselOf } from './eat-morsel';
+import { CHEW, chewJaw, foodScale, morselOf } from './eat-morsel';
 
 const { sin, cos, PI } = Math;
 /** 누워서 배 위에 먹이를 올려놓고 먹기 (판돌의 버릇). bite 0이면 배 위, 1이면 입. v: 배 위에서 통 튀는 높이 */
 definePose({
   id: 'eat-belly', view: 'side', fits: (age) => age > 1.8,
   frame(k) {
-    const { p, t, parts, L } = k, m = morselOf(k), u = m.bite, T = p.bodyW * 0.62, R = p.footR, b = k.breath(0.24), rock = sin(t * 0.8) * 0.015 + k.rock, jaw = chewJaw(k, m), s = foodScale(k) * 1.05, H = m.h * s, w = sin(t * 12.9) * m.chew;
+    const { p, t, parts, L } = k, m = morselOf(k), u = m.bite, T = p.bodyW * 0.62, R = p.footR, b = k.breath(0.24), rock = sin(t * 0.8) * 0.015 + k.rock, jaw = chewJaw(k, m, CHEW['eat-belly']), s = foodScale(k) * 1.05, H = m.h * s, w = sin(t * 12.9) * m.chew;
     const leg = (n: string, x: number, y: number, len: number, rot: number, q: number, far: number) => group([
       k.limb('leg' + n, 'lleg' + n, [[0, 8, R * 1.1], [2, -len * 0.5, R * 1.02], [3, -len, R * 0.95]], 86 + far, 0, 0, 0, { light: far ? 0.6 : 1 }),
       place('sole' + n, parts.sole(q), 4, -len - R * 0.1, -rot * 0.55 + q * 0.2 + k.wig * 0.4)], { x, y, rot });
