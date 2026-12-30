@@ -82,6 +82,22 @@ export const PACE = {
 
 // ---------- 놀이·꾸미기 ----------
 // (놀이, 가게, 놓는 물건의 조정값은 이 줄 아래에)
+/** 장난감과 놀이기구. 발견 기록은 'toy:ball' 처럼 남고, 그림 이름(소품)도 이 id 그대로다 */
+export type ToyId = 'ball' | 'bubble' | 'hammock' | 'slide' | 'swing' | 'pond' | 'flowers' | 'lantern' | 'fence';
+/** 판다마다 제일 좋아하는 놀이. 앞의 것은 첫날부터 알아낼 수 있고, 뒤의 것은 꾸미기로 놓아야 알 수 있다 */
+export const TOY_FAVORITE: Record<PandaId, [ToyId, ToyId]> = { mom: ['bubble', 'flowers'], dad: ['ball', 'hammock'], first: ['ball', 'slide'], gom: ['bubble', 'swing'], hu: ['ball', 'pond'] };
+export const TOY_NAME: Record<ToyId, string> = { ball: '공놀이', bubble: '비눗방울', hammock: '해먹', slide: '미끄럼틀', swing: '그네', pond: '물놀이', flowers: '꽃밭', lantern: '등불 보기', fence: '까꿍 놀이' };
+/** 가게 값(대나무 잎). 첫날 선물 5개로 해먹까지 살 수 있고, 하루 이틀에 하나씩 늘어 두 주쯤이면 다 모은다 */
+export const PRICE = { fence: 2, flowers: 3, lantern: 4, hammock: 5, swing: 8, pond: 12, slide: 15, 'roof-blue': 6, 'roof-green': 6, 'roof-plum': 6 };
+export const PLAY = {
+  /** 공의 반지름(마을 단위), 굴러가는 빠르기, 튀는 정도, 땅에서 느려지는 정도 */ ball: { r: 27, speed: 330, bounce: 0.56, drag: 0.55 },
+  /** 공이 판다끼리 오가다 아이에게 돌아오기까지: 이만큼 주고받으면 돌아온다 */ rally: 3,
+  /** 누누가 새 놀이를 멀리서 구경하는 시간(초)과, 몇 번 놀면 겁이 없어지는지 */ shyWatch: 2.4, braveAfter: 3,
+  /** 한 번 누르면 나오는 방울 수, 한꺼번에 떠 있는 최대 수, 사는 시간(초) */ bubbles: { n: 6, max: 34, life: [5, 8.5] as [number, number] },
+  /** 놓은 물건을 스스로 쓰고 싶은 마음: 기본, 좋아하는 것, 새로 놓은 직후 배율과 그 시간(초), 다시 쓰고 싶어지기까지(초) */ want: { base: 0.62, favorite: 1.25, fresh: 1.7, freshFor: 80, again: 75 },
+  /** 한 번 더! 하고 다시 탈 확률: 바탕 + 활발함 × 값 + 좋아하는 것 */ again: { base: 0.12, active: 0.45, favorite: 0.25, max: 2 },
+  /** 판다를 누른 뒤 이 시간(초) 안에 기구를 누르면 그 판다가 간다 */ chosenFor: 8,
+};
 
 // ---------- 하루·선물·소리 ----------
 // (오늘의 돌봄, 선물, 축하 장면, 소리의 조정값은 이 줄 아래에)
