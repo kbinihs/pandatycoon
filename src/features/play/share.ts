@@ -8,6 +8,7 @@ export const canPlay = (a: Actor) => a.around && game.can(a.id, 'play');
 
 /** 놀이의 제일 신나는 순간에 부른다. 아이가 시킨 놀이면 "놀아 주었다"고 치고, 좋아하는 놀이였으면 알아낸다. 화폐는 주지 않는다 */
 export function joy(a: Actor, toy: ToyId, asked = a.brain.prio >= PRIO.asked) {
+  const ride = [...a.world.placed.values()].find((p) => p.user === a && p.def.id === toy); if (ride) { asked ||= !!ride.data.cheered; ride.data.joyed = 1; }
   const fav = isFavorite(a.id, toy); if (!asked) { if (fav) a.hearts(2, 0.5); return; }
   bus.emit('played', { panda: a.id, toy }); if (!fav) { a.hearts(1, 0.5); return; }
   a.hearts(3); if (game.discover(a.id, 'toy:' + toy)) { a.hearts(6); ui.say(`${josa(a.rec.name, '은/는')} ${josa(TOY_NAME[toy], '을/를')} 제일 좋아해요!`, 3.6); sfx('found', a); }
@@ -26,8 +27,11 @@ export function sendTo(w: World, item: Placed, who: Actor | null = chosen(w)): A
   if (!a) { cheerOn(item); return null; } choose(w, null); if (a === item.user) { cheerOn(item); return a; }
   a.panda.perk(); a.say(item.def.icon, 1.8); sfx('pop', a); void a.brain.perform('ride:' + toy, waitTurn(a, item, w), PRIO.asked); return a;
 }
-/** 타고 있는 판다를 눌렀다: 더 세게! */
-export function cheerOn(item: Placed) { const a = item.user; if (!a) return; item.data.push = 1; a.panda.perk(); if (!item.data.nap) a.express('happy', 1.6); a.hearts(1, 0.55); sfx('pop', a); }
+/** 타고 있는 판다를 눌렀다: 더 세게! 스스로 타던 판다도 응원받으면 같이 논 것이다(한 번 탈 때 한 번, 신나는 순간이 지났으면 바로) */
+export function cheerOn(item: Placed) {
+  const a = item.user; if (!a) return; const d = item.data; d.push = 1; const late = !d.cheered && d.joyed && a.brain.prio < PRIO.asked; d.cheered = 1; if (late) joy(a, item.def.id as ToyId, true);
+  a.panda.perk(); if (!d.nap) a.express('happy', 1.6); a.hearts(1, 0.55); sfx('pop', a);
+}
 function* waitTurn(a: Actor, item: Placed, w: World): Script {
   if (item.user && item.user !== a) {
     item.data.hurry = 1; const side = a.x < item.slot.x ? -1 : 1; yield* a.walkTo(item.slot.x + side * 170, item.slot.y + 44, { run: 0.4 }); yield* a.pose('sit', { sec: 0.4 }); let t = 0;

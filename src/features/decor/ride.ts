@@ -23,7 +23,7 @@ export function* hopOff(a: Actor, item: Placed, dx: number, dy = 34, { sec = 0.5
 }
 /** 대본이 끝나거나 끊겼을 때: 땅으로 돌려놓는다. 떠 있던 만큼은 스르르 내려앉는다 */
 export function leave(a: Actor, item: Placed) {
-  const h = a.lift, s = item.slot; item.data.on = item.data.lean = item.data.spin = item.data.nap = item.data.hurry = 0; if (a.y < GROUND.y0 || a.y > GROUND.y1 || h > 0) { const y = a.y; a.y = clamp(s.y + 30, GROUND.y0, GROUND.y1); let left = h + (a.y - y); a.x = clamp(a.x, GROUND.x0, GROUND.x1);
+  const h = a.lift, s = item.slot; item.data.on = item.data.lean = item.data.spin = item.data.nap = item.data.hurry = item.data.cheered = item.data.joyed = 0; if (a.y < GROUND.y0 || a.y > GROUND.y1 || h > 0) { const y = a.y; a.y = clamp(s.y + 30, GROUND.y0, GROUND.y1); let left = h + (a.y - y); a.x = clamp(a.x, GROUND.x0, GROUND.x1);
     if (left > 2) { const off = a.world.onTick((dt) => { left -= dt * 420; a.panda.hop = Math.max(0, left / a.k); if (left <= 0) { off(); a.panda.hop = 0; a.panda.pat(1); } }); } }
 }
 /** 물건 앞으로 걸어간다. 신난 아이는 뛰어간다 */
