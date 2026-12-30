@@ -3,10 +3,12 @@ import { VIEW } from '../game/tuning';
 import { clamp, smooth } from '../panda/paint';
 import { PAINTED, WORLD } from './layout';
 
+/** 위쪽 표시와 아래쪽 도구 줄이 차지하는 높이(px) */
+const barsOf = (w: number, h: number) => (h > w ? (w < 600 ? 230 : 190) : h < 480 ? 90 : 170);
 /** 화면 크기에 맞는 기본 배율 */
 export function baseZoom(w: number, h: number) {
-  const units = h > w ? Math.max(300, VIEW.tall + (w - 390) * VIEW.tallPer) : VIEW.wide, bars = h > w ? (w < 600 ? 230 : 190) : h < 480 ? 90 : 170;
-  return Math.max(Math.min(w / units, (h - bars) / VIEW.stage), w / (PAINTED.x1 - PAINTED.x0));
+  const units = h > w ? Math.max(300, VIEW.tall + (w - 390) * VIEW.tallPer) : VIEW.wide;
+  return Math.max(Math.min(w / units, (h - barsOf(w, h)) / VIEW.stage), w / (PAINTED.x1 - PAINTED.x0));
 }
 interface Pose { x: number; y: number; z: number }
 export class Camera {
@@ -14,7 +16,9 @@ export class Camera {
   private vx = 0; private goalX: number | null = null; private close: { from: Pose; to: Pose; t: number; sec: number; back: boolean } | null = null; private home: Pose | null = null;
   /** 아래쪽 도구 줄·쟁반이 가리는 높이(px). 발이 그 바로 위에 오도록 마을이 부드럽게 오르내린다 */
   floor = VIEW.floorMin; private floorGoal = VIEW.floorMin;
-  setFloor(px: number, now = false) { this.floorGoal = clamp(px + VIEW.floorGap, VIEW.floorMin, Math.max(VIEW.floorMin, this.h * VIEW.floorMax)); if (now) this.floor = this.floorGoal; if (now && !this.home) this.settle(); }
+  /** 도구 줄·쟁반만의 높이(px) */
+  bar = 0;
+  setFloor(px: number, now = false) { this.bar = px; const slack = this.h - barsOf(this.w, this.h) - VIEW.stage * this.base; this.floorGoal = clamp(px + VIEW.floorGap + clamp(slack * 0.6, 0, VIEW.floorAir), VIEW.floorMin, Math.max(VIEW.floorMin, this.h * VIEW.floorMax)); if (now) this.floor = this.floorGoal; if (now && !this.home) this.settle(); }
   resize(w: number, h: number, dpr: number) { this.w = w; this.h = h; this.dpr = dpr; this.base = baseZoom(w, h); if (!this.home) { this.zoom = this.base; this.settle(); } else { this.home = null; this.close = null; this.zoom = this.base; this.settle(); } }
   get viewW() { return this.w / this.zoom; }
   /** 옆으로 밀 수 있는지(세로 화면) */
@@ -27,7 +31,8 @@ export class Camera {
   fling(vPx: number) { if (!this.home && this.pannable) this.vx = clamp(-vPx / this.zoom, -1800, 1800); }
   stop() { this.vx = 0; }
   /** 옆으로 부드럽게 옮겨 (x)를 보여 준다 */
-  panTo(x: number, now = false) { if (now) { this.x = this.limit(x); this.goalX = null; } else this.goalX = this.limit(x); this.vx = 0; }
+  pans = 0;
+  panTo(x: number, now = false) { this.pans++; if (now) { this.x = this.limit(x); this.goalX = null; } else this.goalX = this.limit(x); this.vx = 0; }
   /** (x)가 화면 안쪽에 머물 만큼만 옮긴다 */
   keep(x: number, margin: number) { if (this.home || !this.pannable) return; const half = Math.max(10, this.viewW / 2 - margin), to = clamp(this.goalX ?? this.x, x - half, x + half); if (Math.abs(to - (this.goalX ?? this.x)) > 1) { this.goalX = this.limit(to); this.vx = 0; } }
   /** 지금 화면 안에 보이는 곳인지 */

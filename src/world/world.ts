@@ -104,9 +104,9 @@ export class World {
   /** 이 판다와 서로 얼굴을 제일 많이 가리는 정도 0~1. 여럿이 지나갈 때는 셈하지 않는다 */
   crowded(a: Actor): number { let m = 0; const f = a.figure(); for (const o of this.others(a)) if (!o.asleep || !a.asleep) m = Math.max(m, clash(f, o.figure())); return m; }
   /** 아이가 만진 판다. 화면 밖으로 걸어 나가면 화면이 따라간다 */
-  follow: { a: Actor; t: number } | null = null;
-  touched(a: Actor) { this.follow = { a, t: SPACE.follow }; }
-  private chaseCamera(dt: number) { const f = this.follow; if (!f) return; const busy = f.a.brain.prio >= PRIO.asked; f.t -= busy ? dt * 0.25 : dt; if (f.t <= 0 || !this.actors.includes(f.a)) { this.follow = null; return; } if (!f.a.hidden && !this.busy) this.camera.keep(f.a.x, SPACE.followMargin); }
+  follow: { a: Actor; t: number; pans: number } | null = null;
+  touched(a: Actor) { this.follow = { a, t: SPACE.follow, pans: this.camera.pans }; }
+  private chaseCamera(dt: number) { const f = this.follow; if (!f) return; const busy = f.a.brain.prio >= PRIO.asked; f.t -= busy ? dt * 0.25 : dt; if (f.t <= 0 || f.pans !== this.camera.pans || !this.actors.includes(f.a)) { this.follow = null; return; } if (!f.a.hidden && !this.busy) this.camera.keep(f.a.panda.lying ? f.a.head.x : f.a.x, SPACE.followMargin); }
   /** 가운데 앞쪽(아이와 가까운 곳) */
   frontSpot(): Spot { return { x: this.camera.x + rand(-60, 60), y: GROUND.y1 - 16 }; }
 

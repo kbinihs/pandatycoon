@@ -28,7 +28,8 @@ h1, h2, p, ul, ol { margin: 0; padding: 0; font-weight: 400; } ul, ol { list-sty
 @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
 
 .follow { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; } .follow > * { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; } .follow > .btn:active { transform: translate(-50%, -100%) scale(0.95); }
-.btn.hug { min-height: 60px; padding: 5px 18px 5px 10px; font-size: 19px; border-radius: 30px; animation: pop 0.34s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.pair { display: flex; gap: 8px; } .finder { position: absolute; top: 0; transition: transform 0.25s; } .finder.left { left: calc(var(--l) + 4px); } .finder.right { right: calc(var(--r) + 4px); } .finder .btn { width: 66px; height: 66px; min-height: 0; padding: 0; border-radius: 50%; background: rgba(255, 253, 246, 0.94); animation: pop 0.34s cubic-bezier(0.3, 1.8, 0.5, 1); } .finder .btn::after { content: ''; position: absolute; top: 25px; border: 8px solid transparent; } .finder.left .btn::after { left: -5px; border-right-color: #e0a07a; border-left: 0; } .finder.right .btn::after { right: -5px; border-left-color: #e0a07a; border-right: 0; } .finder canvas { border-radius: 50%; }
+.btn.hug { min-height: 60px; padding: 5px 14px 5px 8px; font-size: 18px; border-radius: 30px; animation: pop 0.34s cubic-bezier(0.3, 1.8, 0.5, 1); }
 @keyframes pop { from { opacity: 0; scale: 0.4; } }
 .hint { position: absolute; left: 0; right: 0; top: calc(var(--t) + 24px); text-align: center; font-size: 25px; text-shadow: 0 0 10px #fffdf6, 0 0 4px #fffdf6; animation: rise 0.4s; }
 .btn.bottom { position: absolute; left: 50%; bottom: calc(var(--b) + 22px); translate: -50% 0; animation: rise 0.4s; }

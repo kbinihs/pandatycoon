@@ -27,6 +27,8 @@ export interface PoseKit {
   lift: number;
   /** 반응이 주는 좌우 흔들림 */
   rock: number;
+  /** 좋아서 발 구르기 0~1 */
+  joy: number;
   /** 걸음 진행(한 바퀴 = 1), 뛰는 정도 0~1 */
   stride: number; run: number;
   /** 손에 쥔 먹이 그림 */
@@ -92,7 +94,7 @@ export function sitFrame(k: PoseKit, s: SitPose): Frame {
   const { p, parts, t } = k, b = k.breath(), sway = sin(t * 0.7) * 0.012 + (s.lean ?? 0), up = -b * p.bodyH * 0.02, hx = sway * -p.headY;
   const legs: Place[] = [], arms: Place[] = [], over: Place[] = [];
   for (const q of [-1, 1]) {
-    const n = q < 0 ? 'L' : 'R', wig = k.wig * (q < 0 ? 1 : -0.6) + sin(t * 1.1 + q) * 0.02 + (q < 0 ? s.footL ?? 0 : s.footR ?? 0), f = (s.feet ?? 0) * p.footR;
+    const n = q < 0 ? 'L' : 'R', wig = k.wig * (q < 0 ? 1 : -0.6) + sin(t * 1.1 + q) * 0.02 + (q < 0 ? s.footL ?? 0 : s.footR ?? 0), f = ((s.feet ?? 0) + k.joy * Math.max(0, sin(t * 21 + (q < 0 ? 0 : PI))) * 0.62) * p.footR;
     legs.push(place('leg' + n, parts.leg(q), q * p.footX * 0.9, p.footY - f * 0.5), place('sole' + n, parts.sole(q), q * p.footX * 1.05, p.footY + 1 - f, q * 0.24 + wig));
   }
   for (const q of [-1, 1]) {
