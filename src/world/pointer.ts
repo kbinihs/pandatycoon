@@ -25,7 +25,7 @@ export class Pointer {
   private list: PointerHandler[] = []; private owner: PointerHandler | null = null; private id: number | null = null; private t0 = 0; private last: Touch | null = null;
   constructor(private el: HTMLElement, private w: World) {
     el.addEventListener('pointerdown', (e) => {
-      if (this.id !== null) return; this.id = e.pointerId; try { el.setPointerCapture(e.pointerId); } catch { /* 합성 이벤트 */ } this.t0 = performance.now(); const t = (this.last = this.make(e, null)); w.gaze(t.x, t.y);
+      if (this.id !== null) return; this.id = e.pointerId; try { el.setPointerCapture(e.pointerId); } catch { /* 합성 이벤트 */ } this.t0 = performance.now(); const t = (this.last = this.make(e, null)); w.gaze(t.x, t.y); if (t.actor && !w.busy) w.touched(t.actor);
       this.owner = this.list.find((h) => h.down(t, w)) ?? null;
     });
     el.addEventListener('pointermove', (e) => { if (e.pointerId !== this.id) { if (e.pointerType === 'mouse') { const p = this.at(e); w.gaze(p.x, p.y); } return; } const t = this.make(e, this.last); this.last = t; w.gaze(t.x, t.y); this.owner?.move?.(t, w); });

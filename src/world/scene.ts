@@ -1,7 +1,7 @@
 // scene.ts — 수채화 마을 마당. 큰 그림은 한 번만 굽고, 화면에 맞춘 결과를 다시 쓴다.
 import { bake, css, lerp, puff, rng, spline, ellipse, clamp, type Ctx, type Pt, type RGB, type BakeOpts } from '../panda/paint';
 import { box, brush, COLOR as C, leaf, prop } from './art';
-import { SLOTS, SPOTS, WORLD } from './layout';
+import { PAINTED, SLOTS, SPOTS, WORLD } from './layout';
 
 const canvas = (w: number, h: number) => Object.assign(document.createElement('canvas'), { width: Math.ceil(w), height: Math.ceil(h) });
 class Layer { // 마을 좌표 상자를 덮는 그림 한 장
@@ -10,49 +10,49 @@ class Layer { // 마을 좌표 상자를 덮는 그림 한 장
   draw(ctx: Ctx) { ctx.drawImage(this.c, this.x, this.y, this.w, this.h); }
 }
 export interface Light { dusk: number; night: number }
-const X0 = -240, X1 = WORLD.w + 240, W = X1 - X0;
+const X0 = PAINTED.x0, X1 = PAINTED.x1, W = X1 - X0;
 
 export class Scene {
-  private sky!: { day: Layer; dusk?: Layer; night?: Layer }; private hills!: Layer; private ground!: Layer; private grove!: Layer; private front!: Layer; private clouds: Layer[] = [];
+  private sky!: { day: Layer; dusk?: Layer; night?: Layer }; private hills!: Layer; private ground!: Layer; private grove!: { draw(ctx: Ctx): void; layers: Layer[] }; private front!: Layer; private clouds: Layer[] = [];
   private roofColor: RGB = C.red; private house = new Map<string, Layer>(); private houseRes = 1.5; private dining!: Layer;
   private stars: [number, number, number, number][] = [];
   ready = false;
 
   /** 한 조각씩 굽는다. for (const _ of scene.build(res)) 사이마다 화면을 그릴 수 있다. res = 화면 배율 × 화소 배율 */
   *build(res: number): Generator<string> {
-    const r = rng(3), gy = WORLD.horizon, B = WORLD.bottom + 60, soft = clamp(res * 0.4, 0.4, 0.8), fine = clamp(res, 1, 2);
+    const r = rng(3), gy = WORLD.horizon, B = PAINTED.bottom, soft = clamp(res * 0.4, 0.4, 0.8), air = soft * 0.7, fine = clamp(res, 1, 2);
     const wet = (g: Ctx, pts: Pt[], base: RGB, k: number, o: Partial<BakeOpts> = {}) => bake({ shapes: [spline(pts, 8)], base, res: k, vol: 0, wash: 1.3, rim: 0.7, strokes: 0.04, strokeLen: 30, flow: () => 0.1, rimTint: [0.93, 0.94, 0.88], ...o }).draw(g);
     const skyTop = -120, skyH = gy + 60 - skyTop, full: Pt[] = [[X0 - 20, skyTop - 20], [WORLD.w / 2, skyTop - 24], [X1 + 20, skyTop - 20], [X1 + 20, gy + 80], [WORLD.w / 2, gy + 84], [X0 - 20, gy + 80]];
-    const sky = (base: RGB, paint: (q: Ctx) => void) => { const l = new Layer(X0, skyTop, W, skyH, soft); wet(l.g, full, base, soft, { seed: 1, paint }); return l; };
+    const sky = (base: RGB, paint: (q: Ctx) => void) => { const l = new Layer(X0, skyTop, W, skyH, air); wet(l.g, full, base, air, { seed: 1, paint }); return l; };
     const w = WORLD.w, day = sky([226, 238, 236], (q) => { puff(q, w * 0.25, 60, w * 0.55, 330, [196, 225, 234], 0.95); puff(q, w * 0.85, 190, w * 0.45, 300, [255, 228, 204], 0.9); puff(q, w * 0.4, gy, w * 0.6, 150, [255, 246, 222], 0.85); }); yield 'sky';
     this.sky = { day }; for (let i = 0; i < 70; i++) this.stars.push([lerp(X0, X1, r()), lerp(-60, gy - 130, r() ** 1.4), 0.7 + r() * 1.6, r() * 6]);
 
     // 멀고 가까운 언덕
-    this.hills = new Layer(X0, 180, W, gy + 130 - 180, Math.min(fine, 1.25)); const hr = clamp(res * 0.7, 0.8, 1.25);
+    this.hills = new Layer(X0, 180, W, gy + 130 - 180, Math.min(fine, 1.25)); const hr = clamp(res * 0.5, 0.7, 0.95);
     wet(this.hills.g, [[X0 - 20, gy + 120], [X0 - 20, gy - 70], [60, gy - 118], [330, gy - 60], [600, gy - 128], [860, gy - 74], [1130, gy - 140], [X1 + 20, gy - 80], [X1 + 20, gy + 120]], [203, 222, 208], hr, { seed: 5 }); yield 'hill1';
     wet(this.hills.g, [[X0 - 20, gy + 130], [X0 - 20, gy - 20], [130, gy - 62], [420, gy - 14], [700, gy - 52], [1000, gy - 88], [X1 + 20, gy - 30], [X1 + 20, gy + 130]], [206, 222, 182], hr, { seed: 2 }); yield 'hill2';
 
     // 대나무 숲: 왼쪽 뒤가 울창하고 오른쪽 끝에도 조금
-    this.grove = new Layer(X0, -120, W, gy + 100 + 120, Math.min(fine, 1.25));
-    const g = this.grove.g, stalk = (x: number, k: number, far: number) => {
+    const wood = [[X0, 330 - X0], [1040, X1 - 1040]].map(([x, wide]) => new Layer(x, -120, wide, gy + 100 + 120, Math.min(fine, 1.25))); this.grove = { layers: wood, draw: (q) => { for (const l of wood) l.draw(q); } }; // 숲이 있는 양쪽 끝만
+    let g = wood[0].g; const stalk = (x: number, k: number, far: number) => {
       const top = gy - (330 + r() * 210) * k, bend = (r() - 0.5) * 46, col: RGB = [lerp(134, 170, far) + r() * 18, lerp(172, 196, far) + r() * 14, lerp(106, 146, far) + r() * 14]; let y = gy + 26 + (1 - far) * 26, px = x; const seg = (34 + r() * 12) * k, a = lerp(0.9, 0.5, far);
       while (y > top) { const ny = y - seg, nx = x + bend * ((gy - ny) / 500) ** 2; g.strokeStyle = css(col, a); g.lineWidth = 9 * k; g.beginPath(); g.moveTo(px, y - 1.5); g.lineTo(nx, ny + 1.5); g.stroke(); g.strokeStyle = `rgba(255,255,240,${0.22 * a})`; g.lineWidth = 2.4 * k; g.beginPath(); g.moveTo(px - 2 * k, y - 4); g.lineTo(nx - 2 * k, ny + 4); g.stroke();
         if (r() < 0.62) for (let i = 0; i < 4; i++) { const q = (r() < 0.5 ? 0.45 : 2.7) + (r() - 0.5) * 0.9, L = (24 + r() * 20) * k; g.fillStyle = css([128 + r() * 34, 172 + r() * 22, 104 + r() * 16], a * 0.75); g.beginPath(); g.ellipse(nx + Math.cos(q) * L * 0.6, ny + Math.sin(q) * L * 0.6, L * 0.55, 4 * k, q, 0, 7); g.fill(); } y = ny; px = nx; }
     };
-    for (let i = 0; i < 15; i++) stalk(lerp(X0, 235, (i + r() * 0.8) / 15), 0.72 + r() * 0.2, 1); for (let i = 0; i < 9; i++) stalk(lerp(1105, X1, (i + r() * 0.8) / 9), 0.72 + r() * 0.2, 1);
-    for (let i = 0; i < 9; i++) stalk(lerp(X0, 170, (i + r() * 0.7) / 9), 1 + r() * 0.3, 0); for (let i = 0; i < 5; i++) stalk(lerp(1175, X1, (i + r() * 0.7) / 5), 1 + r() * 0.3, 0); yield 'grove';
+    for (let i = 0; i < 11; i++) stalk(lerp(X0, 235, (i + r() * 0.8) / 11), 0.72 + r() * 0.2, 1); g = wood[1].g; for (let i = 0; i < 6; i++) stalk(lerp(1105, X1, (i + r() * 0.8) / 6), 0.72 + r() * 0.2, 1);
+    g = wood[0].g; for (let i = 0; i < 6; i++) stalk(lerp(X0, 170, (i + r() * 0.7) / 6), 1 + r() * 0.3, 0); g = wood[1].g; for (let i = 0; i < 3; i++) stalk(lerp(1175, X1, (i + r() * 0.7) / 3), 1 + r() * 0.3, 0); yield 'grove';
 
     // 풀밭
     const gl = (this.ground = new Layer(X0, gy - 30, W, B - gy + 30, Math.min(fine, 1.6)));
-    wet(gl.g, [[X0 - 30, B + 30], [X0 - 30, gy + 8], [170, gy - 14], [560, gy + 8], [900, gy - 12], [X1 + 30, gy + 6], [X1 + 30, B + 30], [w / 2, B + 40]], [198, 216, 162], 0.7, { seed: 3, paint: (q) => {
-      puff(q, w / 2, B, w * 0.8, 210, [172, 198, 136], 0.8); puff(q, 640, 690, 330, 100, [222, 226, 178], 0.9); puff(q, 292, 628, 170, 58, [216, 206, 164], 0.75);
+    wet(gl.g, [[X0 - 30, B + 30], [X0 - 30, gy + 8], [170, gy - 14], [560, gy + 8], [900, gy - 12], [X1 + 30, gy + 6], [X1 + 30, B + 30], [w / 2, B + 40]], [198, 216, 162], 0.58, { seed: 3, paint: (q) => {
+      puff(q, w / 2, B, w * 0.8, 260, [172, 198, 136], 0.8); puff(q, 640, 690, 330, 100, [222, 226, 178], 0.9); puff(q, 292, 628, 170, 58, [216, 206, 164], 0.75);
       for (const [x, y, a, b] of [[868, 566, 70, 26], [840, 596, 76, 26], [796, 628, 90, 28], [736, 662, 104, 30], [560, 668, 120, 26], [440, 648, 100, 24]] as const) puff(q, x, y, a, b, [226, 210, 168], 0.62); // 집에서 마당으로 난 오솔길
     } }); yield 'ground';
     const q = gl.g; for (const s of SLOTS) { puff(q, s.x, s.y - 4, 84 * s.k, 24 * s.k, [226, 210, 170], 0.85); for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2 + 0.3; q.save(); q.translate(s.x + Math.cos(a) * 74 * s.k, s.y - 4 + Math.sin(a) * 17 * s.k); q.scale(0.9 + (i % 4) * 0.12, 0.8); brush(q, 'peb' + (i % 3), () => ellipse(0, 0, 5.5 + (i % 3), 4), [222, 214, 200], { line: 0.25 }); q.restore(); } }
     // 언덕 앞 둥근 덤불
     for (const [i, x, y, k] of [[0, 300, 474, 0.9], [1, 362, 480, 1.15], [2, 432, 474, 0.8], [1, 668, 474, 0.85], [0, 722, 482, 1.1], [2, 1064, 486, 1.05], [0, 1122, 494, 0.8]] as const) { puff(q, x, y + 2, 52 * k, 9 * k, [120, 140, 100], 0.4); q.save(); q.translate(x, y); q.scale(k, k); brush(q, 'bush' + i, () => spline(Array.from({ length: 18 }, (_, j): Pt => { const a = (j / 18) * Math.PI * 2, b = 1 + 0.1 * Math.sin(a * 5 + i * 2); return [Math.cos(a) * 44 * b, -20 + Math.sin(a) * (Math.sin(a) > 0 ? 21 : 30) * b]; }), 2), i === 1 ? [168, 200, 140] : i ? [186, 208, 146] : [158, 192, 138], { line: 0.2, vol: 1, strokes: 0.9, strokeLen: 9 }); if (i < 2) for (const [u, v] of [[-20, -30], [4, -40], [22, -24], [-4, -18]]) { q.fillStyle = css(i ? [255, 244, 226] : [246, 196, 182], 0.95); q.beginPath(); q.arc(u, v, 3.4, 0, 7); q.fill(); } q.restore(); }
-    this.meadow(q, r, gy + 26, B - 70, 210, 44); yield 'grass';
-    this.front = new Layer(X0, 790, W, 170, Math.min(fine, 1.4)); this.meadow(this.front.g, r, 846, B - 14, 150, 34, 1.5); yield 'front';
+    this.meadow(q, r, gy + 26, WORLD.bottom + 20, 190, 40); yield 'grass';
+    this.front = new Layer(X0, 790, W, 170, Math.min(fine, 1.4)); this.meadow(this.front.g, r, 846, WORLD.bottom + 44, 128, 30, 1.5); yield 'front';
 
     this.dining = new Layer(SPOTS.dining.x - 120, SPOTS.dining.y - 130, 240, 160, fine); this.paintDining(this.dining.g, fine); yield 'dining';
     this.houseRes = fine; this.houseLayer(); yield 'house';
@@ -99,18 +99,18 @@ export class Scene {
   }
 
   // ---------- 그리기 ----------
-  private back: { key: string; c: HTMLCanvasElement } | null = null;
-  /** 하늘. 화면(카메라)이 그대로면 앞서 그린 것을 붙인다 */
+  private back: { key: string; c: HTMLCanvasElement } | null = null; private lastKey = '';
+  /** 하늘. 화면(카메라)이 그대로면 앞서 그린 것을 붙인다. 화면이 움직이는 동안은 곧장 그린다(두 번 그리지 않게) */
   drawBack(ctx: Ctx, light: Light, t: number) {
     const m = ctx.getTransform(), key = [m.a, m.e, m.f, light.dusk, light.night, ctx.canvas.width, ctx.canvas.height].map((v) => v.toFixed(2)).join();
     const b = (this.back ??= { key: '', c: canvas(2, 2) });
+    const paint = (g: Ctx) => { this.sky.day.draw(g); for (const [l, a] of [[this.sky.dusk, light.dusk], [this.sky.night, light.night]] as const) if (l && a > 0.01) { g.globalAlpha = a; l.draw(g); g.globalAlpha = 1; } this.hills.draw(g); this.grove.draw(g); this.ground.draw(g); };
+    if (b.key !== key && this.lastKey !== key) { this.lastKey = key; paint(ctx); } else {
     if (b.key !== key) {
       if (b.c.width !== ctx.canvas.width || b.c.height !== ctx.canvas.height) { b.c.width = ctx.canvas.width; b.c.height = ctx.canvas.height; }
-      const g = b.c.getContext('2d', { alpha: false })!; g.setTransform(m); this.sky.day.draw(g);
-      for (const [l, a] of [[this.sky.dusk, light.dusk], [this.sky.night, light.night]] as const) if (l && a > 0.01) { g.globalAlpha = a; l.draw(g); g.globalAlpha = 1; }
-      this.hills.draw(g); this.grove.draw(g); this.ground.draw(g); b.key = key;
+      const g = b.c.getContext('2d', { alpha: false })!; g.setTransform(m); paint(g); b.key = key;
     }
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(b.c, 0, 0); ctx.restore();
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(b.c, 0, 0); ctx.restore(); }
     if (light.night > 0.05) for (const [x, y, s, p] of this.stars) { ctx.fillStyle = `rgba(255,248,220,${light.night * (0.55 + 0.4 * Math.sin(t * 1.3 + p))})`; ctx.beginPath(); ctx.arc(x, y, s, 0, 7); ctx.fill(); }
     ctx.globalAlpha = 0.8 * (1 - light.night * 0.75); // 구름은 숲보다 위쪽 하늘에만 떠간다
     this.clouds.forEach((c, i) => { const span = 900, x = 250 + ((t * (3 + i * 1.3) + i * 330) % span), y = 60 + i * 58, k = 0.8 + i * 0.16, edge = Math.min(1, (x - 250) / 120, (250 + span - x) / 120); ctx.save(); ctx.globalAlpha *= Math.max(0, edge); ctx.translate(x - 100, y); ctx.scale(k, k); c.draw(ctx); ctx.restore(); }); ctx.globalAlpha = 1;
@@ -126,5 +126,5 @@ export class Scene {
     const glow = clamp(dusk * 0.5 + night), H = Scene.HOUSE; if (glow > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const x of [-76, 76]) if (free(H.x + x, H.y - 72)) puff(ctx, H.x + x, H.y - 72, 46, 46, [255, 190, 96], 0.6 * glow, 0, 0.2); if (free(H.x, H.y - 50)) puff(ctx, H.x, H.y - 40, 70, 90, [255, 176, 92], 0.42 * glow); ctx.restore(); }
     if (light.night > 0.05) { ctx.globalAlpha = light.night; puff(ctx, 760, 150, 120, 120, [255, 240, 196], 0.4); ctx.fillStyle = 'rgb(255,246,216)'; ctx.beginPath(); ctx.arc(760, 150, 34, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   }
-  get bytes() { let n = 0; for (const l of [this.sky?.day, this.sky?.dusk, this.sky?.night, this.hills, this.ground, this.grove, this.front, this.dining, ...this.clouds, ...this.house.values()]) if (l) n += l.c.width * l.c.height * 4; if (this.back) n += this.back.c.width * this.back.c.height * 4; return n; }
+  get bytes() { let n = 0; for (const l of [this.sky?.day, this.sky?.dusk, this.sky?.night, this.hills, this.ground, ...(this.grove?.layers ?? []), this.front, this.dining, ...this.clouds, ...this.house.values()]) if (l) n += l.c.width * l.c.height * 4; if (this.back) n += this.back.c.width * this.back.c.height * 4; return n; }
 }

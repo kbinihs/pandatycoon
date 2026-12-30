@@ -3,12 +3,13 @@ import { clamp, rng, smooth, type Ctx } from './paint';
 import { Parts, shadow, type Drawable } from './parts';
 import { Spring } from './spring';
 import { EXPR, EXPR_KEYS, type Expr, type ExprName } from './expressions';
-import { blend, mirror, type Frame, type Place } from './frame';
+import { blend, freeze, mirror, swapSides, type Frame } from './frame';
 import { getPose, allPoses, type PoseDef, type PoseId, type PoseKit } from './pose';
 import { drawHead } from './head';
 import { getReaction, type Act, type BodyMove } from './reactions';
 import { SWING } from './poses/walk';
 import type { DNA } from './dna';
+import './tricks';
 
 import.meta.glob('./poses/*.ts', { eager: true }); // 포즈는 파일을 두기만 하면 등록된다
 
@@ -24,7 +25,7 @@ export class Panda {
   readonly S = {
     yaw: new Spring(0, 1.1, 0.8), pitch: new Spring(0, 1.1, 0.8), tilt: new Spring(0, 1.0, 0.65), lx: new Spring(0, 3.2, 0.9), ly: new Spring(0, 3.2, 0.9),
     earL: new Spring(0, 5, 0.28), earR: new Spring(0, 5, 0.28), arm: new Spring(0, 1.5, 0.75), wig: new Spring(0, 1.6, 0.5), leg: new Spring(0, 2, 0.4), up: new Spring(0, 2.6, 0.55),
-    /** 손길 따라 머리가 기우는 정도 */ hx: new Spring(0, 1.8, 0.7), hy: new Spring(0, 1.8, 0.7),
+    /** 손길 따라 머리가 기우는 정도 */ hx: new Spring(0, 1.8, 0.7), hy: new Spring(0, 1.8, 0.7), /** 손 쪽으로 온몸을 기대는 정도 */ lean: new Spring(0, 1.5, 0.8),
     /** 온몸 말랑임 */ jelly: new Spring(0, 3.1, 0.3), run: new Spring(0, 1.6, 0.9),
   };
   private E = {} as Record<keyof Expr, Spring>;
@@ -83,7 +84,7 @@ export class Panda {
     const def = getPose(this.guest ?? this.home)!; if (def === this.now && (def.view === 'front' || this.dir === this.nowDir)) return;
     if (!this.warmed.has(def.id)) { this.want = def.id; return; }
     this.want = null;
-    this.from = this.w < 1 && this.last ? { snap: structuredFrame(this.last) } : { def: this.now, dir: this.nowDir };
+    this.from = this.w < 1 && this.last ? { snap: freeze(this.last) } : { def: this.now, dir: this.nowDir };
     this.now = def; this.nowDir = this.dir; this.w = 0; this.dur = max(0.12, sec); this.S.jelly.d -= 0.35;
   }
 
@@ -117,6 +118,9 @@ export class Panda {
   perk() { const a = 6 + this.r() * 5; this.S.earL.d -= a; this.S.earR.d += a * (0.6 + this.r() * 0.7); this.pop = 1; if (this.r() < 0.35 && this.blinkT < 0) this.blinkT = 0; }
   /** 손길: 화면 기준 방향(-1~1)으로 머리를 기댄다. 문지르는 동안 계속 부른다 */
   stroke(x: number, y: number, belly = false) { this.touch = { x: clamp(x, -1, 1), y: clamp(y, -1, 1), t: 0.4, belly }; }
+  /** 제일 좋아하는 곳을 만졌다: 발을 구르고 귀를 떤다. 문지르는 동안 계속 부른다 */
+  enjoy() { this.joy = 1; }
+  private joy = 0;
   /** 토닥 */
   pat(k = 1) { this.S.jelly.d += 1.1 * k; this.S.earL.d -= 3 * k; this.S.earR.d += 3 * k; this.S.wig.d += (this.r() - 0.5) * 6; }
 
@@ -151,7 +155,8 @@ export class Panda {
     this.biting = smooth(0, 0.35, this.chewT) * (1 - smooth(0.45, 0.95, this.chewT)); S.arm.t = this.biting;
     this.chewAmt = smooth(0.7, 1.0, this.chewT) * (1 - smooth(this.chewLen - 0.7, this.chewLen - 0.35, this.chewT));
     if (this.gaze) { const q = this.gaze; S.lx.t = q.x * 1.15; S.ly.t = q.y * 1.1; S.yaw.t = q.x * 0.55; S.pitch.t = q.y * 0.4; q.t -= dt; if (q.t <= 0) { this.gaze = null; n.look = t + 0.3; } else n.look = t + 1; }
-    if (this.touch) { const q = this.touch; q.t -= dt; S.hx.t = q.x * 15; S.hy.t = q.y * 9; S.tilt.t = q.x * 9; n.look = t + 0.8; if (q.belly) { S.wig.d += (r() - 0.5) * 60 * dt; S.leg.d += (r() - 0.5) * 60 * dt; } if (q.t <= 0) this.touch = null; } else S.hx.t = S.hy.t = 0;
+    if (this.touch) { const q = this.touch; q.t -= dt; S.hx.t = q.x * 24; S.hy.t = q.y * 14; S.tilt.t = q.x * 13; S.lean.t = q.x * 0.06; n.look = t + 0.8; if (q.belly) { S.wig.d += (r() - 0.5) * 60 * dt; S.leg.d += (r() - 0.5) * 60 * dt; } if (q.t <= 0) this.touch = null; } else S.hx.t = S.hy.t = S.lean.t = 0;
+    if (this.joy > 0.02) { this.joy *= Math.exp(-dt * 2.2); const j = this.joy, w = sin(t * 34); S.earL.d += w * 95 * j * dt; S.earR.d -= w * 95 * j * dt; S.leg.d += sin(t * 21) * 60 * j * dt; S.wig.d += sin(t * 24) * 50 * j * dt; S.jelly.d += sin(t * 21) * 5 * j * dt; } else this.joy = 0;
     this.runAct(dt);
     if (this.w < 1) { this.w = min(1, this.w + dt / this.dur); if (this.w === 1) { this.from = null; S.jelly.d += 0.75; } }
     // 표정: 반응 > 잠깐 표정 > 포즈 표정 > 평소 기분
@@ -171,7 +176,7 @@ export class Panda {
     const parts = this.parts, p = parts.m, S = this.S, t = this.t;
     return {
       panda: this, parts, p, t, L: p.bodyH * 0.57, T: p.bodyW * 0.66, breath: (rate) => this.breath(rate), chew: this.chewAmt, bite: S.arm.v, wig: S.wig.v, leg: S.leg.v, lift: this.B.arm, rock: this.B.rock,
-      stride: this.stride, run: clamp(S.run.v), held: this.held ?? parts.bamboo(),
+      joy: this.joy, stride: this.stride, run: clamp(S.run.v), held: this.held ?? parts.bamboo(),
       jaw: (eating) => { if (!eating) return { x: 0, y: 0, open: 0 }; const f = t * 2 * PI * 2.05, a = this.chewAmt; return { x: cos(f) * 4.2 * a, y: (0.5 + 0.5 * sin(f)) * 6 * a, open: this.biting * 0.55 }; }, // 옆니로 갈 듯 타원 궤적
       limb: (slot, name, spine, seed, x = 0, y = 0, rot = 0, opts) => ({ slot, art: parts.limb(name, spine, seed, opts), x, y, rot, sx: 1, sy: 1, alpha: 1 }),
     };
@@ -180,7 +185,12 @@ export class Panda {
   /** 이번 순간의 배치. 전환 중이면 두 포즈를 섞은 결과 */
   compose(): Frame {
     const kit = this.kit(); let f = this.frameOf(this.now, this.nowDir, kit);
-    if (this.from && this.w < 1) f = blend('snap' in this.from ? this.from.snap : this.frameOf(this.from.def, this.from.dir, kit), f, this.w);
+    const o = this.from;
+    if (o && this.w < 1) { // 옆모습(오른쪽) ↔ 정면은 왼쪽·오른쪽 이름을 맞춰 준다
+      const right = this.now.view === 'side' && this.nowDir > 0; if (right && ('snap' in o || o.def.view === 'front')) swapSides(f);
+      let g = 'snap' in o ? o.snap : this.frameOf(o.def, o.dir, kit); if (!('snap' in o) && o.def.view === 'side' && o.dir > 0 && this.now.view === 'front') g = swapSides(g);
+      f = blend(g, f, this.w);
+    }
     const h = f.places.find((p) => p.slot === 'head'); if (h) { h.x += this.S.hx.v; h.y += this.S.hy.v; }
     return (this.last = f);
   }
@@ -188,12 +198,12 @@ export class Panda {
     const V = this.Ev, S = this.S, B = this.B; for (const k of EXPR_KEYS) V[k] = this.E[k].v;
     V.lx += S.lx.v; V.ly += S.ly.v; V.pupil += this.pop * 0.14; if (V.open > 0.6) V.open += this.pop * 0.12; V.ear += this.pop * 0.5;
     const f = this.compose(), p = this.parts.m, k = scale * this.scale, high = B.y + this.hop / this.scale, up = 1 - min(0.35, high / 160);
-    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.imageSmoothingQuality = 'high';
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.imageSmoothingQuality = 'medium';
     if (this.grounded) shadow(ctx, f.shade[0] + p.bodyW * B.roll * 0.8, 1, f.shade[1] * up, f.shade[2] * up, 0.3 * up);
     const jelly = B.sq + clamp(S.jelly.v, -0.12, 0.12), R = p.bodyW * 0.95, T = p.bodyW * 0.66;
     if (B.roll) { ctx.translate(R * B.roll * 0.85, -R); ctx.rotate(B.roll); ctx.translate(0, R); }
     if (B.spin) { const hx = p.bodyH * 0.35 * this.dir, lift = max(0, 88 - T + hx * sin(B.spin) - T * 0.28 * cos(B.spin)); ctx.translate(0, -T - lift); ctx.rotate(B.spin); ctx.translate(0, T); }
-    ctx.translate(B.x, -high); ctx.rotate(B.lean); ctx.scale(1 + jelly * 0.6, 1 - jelly);
+    ctx.translate(B.x, -high); ctx.rotate(B.lean + S.lean.v); ctx.scale(1 + jelly * 0.6, 1 - jelly);
     this.paint(ctx, f); ctx.restore();
   }
   private paint(ctx: Ctx, f: Frame) {
@@ -210,6 +220,8 @@ export class Panda {
     const k = this.scale, h = this.last?.places.find((p) => p.slot === 'head'); if (!h) return { x: (this.newborn ? 52 * (this.nowDir > 0 ? 1 : -1) : 0) * k, y: (this.newborn ? -44 : this.parts.m.headY) * k, r: (this.newborn ? 50 : 100) * k };
     return { x: h.x * k, y: (h.y - this.B.y) * k - this.hop, r: 100 * k };
   }
+  /** 누웠을 때 배의 꼭대기(발밑 기준, 배율 1)와 몸통 반길이 */
+  belly(): { x: number; y: number; r: number } { const k = this.scale, p = this.parts.m, L = p.bodyH * 0.57, T = p.bodyW * 0.66; return { x: -this.nowDir * L * 0.2 * k, y: -(T * 1.9 + this.breath(0.4) * T * 0.045) * k, r: L * k }; }
   /** 몸통 상자(발밑 기준, 배율 1) */
   bodyBox(): { x0: number; x1: number; y0: number; y1: number } {
     const k = this.scale, p = this.parts.m; if (this.newborn) return { x0: -110 * k, x1: 110 * k, y0: -95 * k, y1: 10 * k };
@@ -226,4 +238,3 @@ export class Panda {
     return Math.abs(x) > this.parts.m.bodyW * this.scale * 0.72 || y < -this.parts.m.bodyH * this.scale * 0.66 ? 'back' : 'belly';
   }
 }
-const structuredFrame = (f: Frame): Frame => ({ shade: [...f.shade], places: f.places.map((p): Place => ({ ...p, head: p.head && { ...p.head, jaw: { ...p.head.jaw } } })) });

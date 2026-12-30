@@ -21,6 +21,13 @@ export const EXPR = def({
   soothed: { open: 0, smile: 0, lid: 0, pupil: 1, mouth: 0.9, gape: 0, puff: 0.45, ear: -0.9, tilt: 0, lx: 0, ly: 0, blush: 1.7, yaw: 0, pitch: 0.1 },
   // 제일 좋아하는 곳: 황홀
   bliss:   { open: 1, smile: 1, lid: 0, pupil: 1, mouth: 1, gape: 0.5, puff: 0.7, ear: -0.7, tilt: 0, lx: 0, ly: 0, blush: 2.1, yaw: 0, pitch: -0.1 },
+  // 멍: 눈은 떴는데 생각이 없다
+  blank:   { open: 0.98, smile: 0, lid: -0.1, pupil: 1.14, mouth: 0.05, gape: 0.24, puff: 0, ear: -0.2, tilt: 0, lx: 0, ly: -0.25, blush: 0.9, yaw: 0, pitch: -0.1 },
+  // 재채기: 코가 간질간질 → 숨이 차오름 → 에취
+  sniff:   { open: 0.9, smile: 0, lid: 0.1, pupil: 1.05, mouth: -0.3, gape: 0, puff: 0.5, ear: 0.3, tilt: 5, lx: 0, ly: 0.8, blush: 0.9, yaw: 0, pitch: -0.1 },
+  presneeze: { open: 0.24, smile: 0, lid: -0.3, pupil: 1, mouth: 0, gape: 0.95, puff: 0.2, ear: -0.9, tilt: 0, lx: 0, ly: -0.5, blush: 1.1, yaw: 0, pitch: -0.5 },
+  sneeze:  { open: 0, smile: 1, lid: 0, pupil: 1, mouth: 0, gape: 1.1, puff: 0.8, ear: -1.2, tilt: 0, lx: 0, ly: 0, blush: 1.4, yaw: 0, pitch: 0.7 },
+  dizzy:   { open: 0.72, smile: 0, lid: -0.4, pupil: 1.05, mouth: 0.6, gape: 0.5, puff: 0.2, ear: -0.4, tilt: 0, lx: 0, ly: 0, blush: 1.3, yaw: 0, pitch: 0 },
   yawn:    { open: 0, smile: 0, lid: 0, pupil: 1, mouth: 0, gape: 1.35, puff: 0.1, ear: -1, tilt: 4, lx: 0, ly: 0, blush: 1, yaw: 0, pitch: -0.5 },
 });
 export type ExprName = keyof typeof EXPR;

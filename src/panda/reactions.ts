@@ -26,7 +26,7 @@ const on = (a: Act, stage: number, e: ExprName) => { if (a.stage < stage) { a.st
 // 파니: 깜짝! → 휴, 미소
 defineReaction('startle', { run(u, a, B) {
   on(a, 0, 'surprised'); B.y = bump(u, 0.26) * 17 * a.amp + (a.v === 1 ? bump(u - 0.3, 0.2) * 7 : 0); B.sq = bump(u - 0.26, 0.2) * 0.05 - bump(u, 0.2) * 0.03; B.lean = a.dir * 0.05 * bump(u, 0.8) * a.amp;
-  B.arm = a.v === 2 ? 0.25 : bump(u, 0.7) * 0.55; if (u > 0.85) on(a, 1, a.v === 0 ? 'happy' : a.v === 1 ? 'shy' : 'cheery'); return 2.9;
+  B.arm = a.v === 2 ? 0.5 * bump(u, 1.2) : bump(u, 0.7) * 0.55; if (u > 0.85) on(a, 1, a.v === 0 ? 'happy' : a.v === 1 ? 'shy' : 'cheery'); return 2.9;
 } });
 // 판돌: 느긋하게 발라당. 이미 누워 있으면 뒹굴뒹굴
 defineReaction('flop', { run(u, a, B, panda) {

@@ -18,9 +18,16 @@ export function App() {
     {v.stage === 'loading' && <Loading />}
     {v.stage === 'install' && <InstallGuide close={() => v.next()} />}
     {v.stage === 'name' && <NameForm />}
+    {showFps && <Fps />}
     {menu && <Guardian close={() => setMenu(false)} />}
     <div class={`curtain ${v.curtain ? 'down' : ''}`} aria-hidden={!v.curtain}><Icon id="sun" size={96} /><p>{v.curtain}</p></div>
   </>;
+}
+/** ?debug 로 열면 보호자가 기기에서 속도를 읽을 수 있다. 자동 시험에서는 화면을 가리지 않게 숨기고, &fps 를 붙이면 언제나 보인다 */
+const query = new URLSearchParams(location.search), showFps = query.has('fps') || (query.has('debug') && !navigator.webdriver);
+function Fps() {
+  const [t, set] = useState(''); useEffect(() => { const id = setInterval(() => { const P = village.perf, f = P.frames.slice(-120), w = P.work.slice(-120), q = (a: number[], p: number) => [...a].sort((x, y) => x - y)[Math.floor(a.length * p)] ?? 0; if (f.length > 10) set(`1초에 ${Math.round(1000 / q(f, 0.5))}장 · 느릴 때 ${q(f, 0.95).toFixed(0)}ms · 그리기 ${q(w, 0.5).toFixed(1)}ms · 화소 ${village.world.camera.dpr.toFixed(2)} · 첫 화면 ${(P.readyMs / 1000).toFixed(1)}초`); }, 500); return () => clearInterval(id); }, []);
+  return <output class="fps">{t}</output>;
 }
 function Overlays() { const r = useRegistry(); return <>{r.overlays.map((o) => <o.view key={o.id} />)}</>; }
 
@@ -38,8 +45,12 @@ function HoldButton({ onHold }: { onHold(): void }) {
 
 // ---------- 아래쪽 ----------
 function ToolBar() {
-  const r = useRegistry(), ui = useUi(), tools = r.tools, now = tools.find((t) => t.id === ui.tool), close = () => ui.pick(null);
-  return <>{now?.window && <now.window close={close} />}<footer class="bottom-bar">{now?.tray && <now.tray close={close} />}{tools.length > 0 && <nav class="tools">{tools.map((t) => <Button key={t.id} class={`tool ${ui.tool === t.id ? 'on' : ''}`} aria-pressed={ui.tool === t.id} onTap={() => ui.pick(t.id)}><Icon id={t.icon} size={50} /><span>{t.label}</span></Button>)}</nav>}</footer></>;
+  const r = useRegistry(), ui = useUi(), tools = r.tools, bar = useRef<HTMLElement>(null);
+  useEffect(() => { // 도구 줄과 쟁반의 높이를 카메라에 알려 준다. 판다가 가리지 않게 마을이 비켜선다
+    const el = bar.current!, tell = (now = false) => ui.world.camera.setFloor(el.offsetHeight ? innerHeight - el.offsetTop : 0, now); tell(true); const o = new ResizeObserver(() => tell()); o.observe(el); return () => o.disconnect();
+  }, []);
+  const now = tools.find((t) => t.id === ui.tool), close = () => ui.pick(null);
+  return <>{now?.window && <now.window close={close} />}<footer class="bottom-bar" ref={bar}>{now?.tray && <now.tray close={close} />}{tools.length > 0 && <nav class="tools">{tools.map((t) => <Button key={t.id} class={`tool ${ui.tool === t.id ? 'on' : ''}`} aria-pressed={ui.tool === t.id} onTap={() => ui.pick(t.id)}><Icon id={t.icon} size={50} /><span>{t.label}</span></Button>)}</nav>}</footer></>;
 }
 
 // ---------- 첫 화면들 ----------

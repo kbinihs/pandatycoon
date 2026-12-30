@@ -6,6 +6,8 @@ import { CENTERED, prop } from './art';
 export class Bubble {
   private s = new Spring(0, 3.6, 0.5); private left: number; private t = Math.random() * 6;
   constructor(readonly icon: string, sec: number) { this.left = sec; this.s.t = 1; }
+  /** 어느 쪽에 띄울지. 뜰 때 한 번 정하고 바꾸지 않는다 */
+  spot: { right: boolean; side: number } | null = null;
   get gone() { return this.left <= 0 && this.s.v < 0.05; }
   close() { this.left = 0; }
   update(dt: number) { this.t += dt; this.left -= dt; if (this.left <= 0) { this.s.t = 0; this.s.z = 1; this.s.f = 5; } this.s.step(dt); }

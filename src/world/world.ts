@@ -1,7 +1,7 @@
 // world.ts — 판다 마을 전체. 판다·물건·빛·카메라를 모아 매 장면을 움직이고 그린다.
 import { bus } from '../game/events';
 import { game } from '../game/game';
-import type { PandaId } from '../game/tuning';
+import { SPACE, type PandaId } from '../game/tuning';
 import { Panda, type Zone } from '../panda/panda';
 import { clamp, type Ctx } from '../panda/paint';
 import { brush, COLOR } from './art';
@@ -13,6 +13,7 @@ import { getItem, type Placed } from './items';
 import { GROUND, kidBoost, PANDA_SIZE, SLOTS, SPOTS, type Spot } from './layout';
 import { Pointer } from './pointer';
 import { Scene, type Light } from './scene';
+import { clash } from './spacing';
 import { PRIO, type Script } from '../behavior/brain';
 
 export type TimeOfDay = 'day' | 'dusk' | 'night';
@@ -38,7 +39,7 @@ export class World {
     let vx = 0, lx = 0, lt = 0;
     this.pointer.add({ id: 'pan', priority: 0, // 빈 곳을 밀면 마을이 넘어간다
       down: (t) => { this.camera.stop(); lx = t.sx; lt = performance.now(); vx = 0; return true; },
-      move: (t) => { const n = performance.now(), d = t.sx - lx; vx = vx * 0.6 + (d / Math.max(1, n - lt)) * 400; lx = t.sx; lt = n; if (t.moved > 6) this.camera.drag(d); },
+      move: (t) => { const n = performance.now(), d = t.sx - lx; vx = vx * 0.6 + (d / Math.max(1, n - lt)) * 400; lx = t.sx; lt = n; if (t.moved > 6) { this.camera.drag(d); this.follow = null; } },
       up: (t, _w, tap) => { if (tap) { this.tapGround(t.x, t.y); return; } if (performance.now() - lt < 60) this.camera.fling(vx); } });
     bus.on('placed', () => this.syncItems());
   }
@@ -71,9 +72,11 @@ export class World {
   private drop(a: Actor) { a.brain.stop(); for (const o of this.actors) if (o.panda.babies.includes(a.panda)) { o.brain.stop(); o.panda.babies = o.panda.babies.filter((b) => b !== a.panda); } a.panda.parts.dispose(); this.actors = this.actors.filter((o) => o !== a); }
   private nest: Entity = { ...SPOTS.nest, sortY: SPOTS.nest.y - 30, draw: (g) => { g.save(); g.translate(SPOTS.nest.x, SPOTS.nest.y); puff(g, 0, 4, 120, 20, [112, 124, 92], 0.4); g.scale(1.15, 1.1); brush(g, 'nest', () => ellipse(0, -6, 88, 24), [226, 200, 150], { vol: 0.9, strokes: 1.2, flow: () => 0.1 }); brush(g, 'nest2', () => ellipse(0, -10, 74, 17), COLOR.pink, { line: 0.2, vol: 0.5 }); g.restore(); } };
   /** 화면에 꼭 필요한 포즈를 먼저, 나머지는 나중에. 시간(ms)만큼만 굽는다. 첫 화면 준비가 끝났으면 true */
+  /** 모두 앉은 모습까지는 구워졌는지. 이만큼이면 첫 화면을 보여 줄 수 있다 */
+  get seated() { return this.actors.every((a) => a.panda.ready('sit')); }
   warm(ms: number, all = false): boolean {
     const end = performance.now() + ms; let ok = true; const order = [...this.actors].sort((a, b) => Number(b.id === 'first') - Number(a.id === 'first'));
-    for (const a of order) { const left = end - performance.now(); if (left <= 0) return false; if (!a.panda.warm(left, EARLY)) ok = false; }
+    for (const list of [['sit'], EARLY]) { for (const a of order) { const left = end - performance.now(); if (left <= 0) return false; if (!a.panda.warm(left, list)) ok = false; } if (!ok) return false; }
     if (ok && all) for (const a of order) { const left = end - performance.now(); if (left <= 0) return false; if (!a.panda.warm(left)) return false; }
     return ok;
   }
@@ -87,12 +90,12 @@ export class World {
 
   // ---------- 자리 ----------
   /** 다른 판다나 물건과 겹치지 않는 곳. near 근처를 먼저 찾고, a가 붙임성이 있으면 화면에 보이는 곳을 좋아한다 */
-  freeSpot(a: Actor | null, { near, radius = 260, inView = 0.65 }: { near?: Spot; radius?: number; inView?: number } = {}): Spot {
+  freeSpot(a: Actor | null, { near, radius = 260, inView = 0.78 }: { near?: Spot; radius?: number; inView?: number } = {}): Spot {
     let best: Spot = { x: 640, y: 700 }, top = -1e9; const c = this.camera, half = Math.min(c.viewW / 2, 560), see = Math.random() < inView;
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 22; i++) {
       const s = near ? { x: near.x + rand(-1, 1) * radius, y: near.y + rand(-0.4, 0.4) * radius } : see && !c.closeUp ? { x: rand(c.x - half + 60, c.x + half - 60), y: rand(GROUND.y0 + 10, GROUND.y1) } : { x: rand(GROUND.x0, GROUND.x1), y: rand(GROUND.y0, GROUND.y1) };
-      s.x = clamp(s.x, GROUND.x0, GROUND.x1); s.y = clamp(s.y, GROUND.y0, GROUND.y1); let score = Math.random() * 40;
-      for (const o of this.actors) { if (o === a || o.hidden) continue; const q = o.goal ?? o, d = Math.hypot(s.x - q.x, (s.y - q.y) * 1.8); if (d < 170) score -= (170 - d) * 3; }
+      s.x = clamp(s.x, GROUND.x0, GROUND.x1); s.y = clamp(s.y, GROUND.y0, GROUND.y1); let score = Math.random() * 40; if (near && a && c.pannable && c.sees(a.x) && !c.sees(s.x, 80)) score -= SPACE.offscreen;
+      for (const o of this.actors) { if (o === a || o.hidden) continue; const q = o.goal ?? o, d = Math.hypot(s.x - q.x, (s.y - q.y) * 1.8); if (d < 170) score -= (170 - d) * 3; if (a) score -= clash(a.figure(s), o.figure()) * SPACE.dislike; }
       for (const p of this.placed.values()) { const d = Math.hypot(s.x - p.slot.x, (s.y - p.slot.y) * 2.2); if (d < 110) score -= (110 - d) * 3; }
       if (Math.hypot(s.x - SPOTS.dining.x, (s.y - SPOTS.dining.y) * 2) < 90) score -= 160; const n = Math.hypot(s.x - SPOTS.nest.x, (s.y - SPOTS.nest.y) * 1.6); if (n < 240 && this.actors.some((o) => o.newborn)) score -= (240 - n) * 4; if (a) score -= Math.abs(s.y - a.y) * 0.5; // 옆으로 걷는 편이 자연스럽다
       if (score > top) { top = score; best = s; }
@@ -100,13 +103,19 @@ export class World {
     return best;
   }
   others(a: Actor) { return this.actors.filter((o) => o !== a && o.around); }
+  /** 이 판다와 서로 얼굴을 제일 많이 가리는 정도 0~1. 여럿이 지나갈 때는 셈하지 않는다 */
+  crowded(a: Actor): number { let m = 0; const f = a.figure(); for (const o of this.others(a)) if (!o.asleep || !a.asleep) m = Math.max(m, clash(f, o.figure())); return m; }
+  /** 아이가 만진 판다. 화면 밖으로 걸어 나가면 화면이 따라간다 */
+  follow: { a: Actor; t: number; pans: number } | null = null;
+  touched(a: Actor) { this.follow = { a, t: SPACE.follow, pans: this.camera.pans }; }
+  private chaseCamera(dt: number) { const f = this.follow; if (!f) return; const busy = f.a.brain.prio >= PRIO.asked; f.t -= busy ? dt * 0.25 : dt; if (f.t <= 0 || f.pans !== this.camera.pans || !this.actors.includes(f.a)) { this.follow = null; return; } if (!f.a.hidden && !this.busy) this.camera.keep(f.a.panda.lying ? f.a.head.x : f.a.x, SPACE.followMargin); }
   /** 가운데 앞쪽(아이와 가까운 곳) */
-  frontSpot(): Spot { return { x: this.camera.x + rand(-60, 60), y: 768 }; }
+  frontSpot(): Spot { return { x: this.camera.x + rand(-60, 60), y: GROUND.y1 - 16 }; }
 
   // ---------- 물건 ----------
   syncItems() { for (const s of SLOTS) { const id = game.state.placed[s.id] ?? null, cur = this.placed.get(s.id); if (cur?.def.id === id) continue; if (cur) { cur.user?.brain.stop(); this.placed.delete(s.id); } const def = id ? getItem(id) : null; if (def) this.placed.set(s.id, { slot: s, def, t: 0, user: null, data: {} }); } }
   /** 판다에게 물건을 쓰게 한다. 다른 판다가 쓰는 중이거나 바쁘면 false */
-  async use(a: Actor, item: Placed, prio: number = PRIO.asked): Promise<boolean> { if (!item.def.use || item.user || !a.brain.free(prio + 1)) return false; return a.brain.perform('use:' + item.def.id, this.using(a, item), prio); }
+  async use(a: Actor, item: Placed, prio: number = PRIO.asked): Promise<boolean> { if (!item.def.use || item.user || !a.brain.free(prio + 1)) return false; if (prio >= PRIO.asked) this.touched(a); return a.brain.perform('use:' + item.def.id, this.using(a, item), prio); }
   *using(a: Actor, item: Placed): Script { if (!item.def.use || item.user) return; item.user = a; try { yield* item.def.use(a, item, this); } finally { if (item.user === a) item.user = null; a.lift = 0; a.sortY = null; a.panda.grounded = true; } }
 
   // ---------- 빛 ----------
@@ -120,7 +129,7 @@ export class World {
   // ---------- 매 장면 ----------
   update(dt: number) {
     dt = Math.min(dt, 0.05); this.t += dt; this.pointer.tick(); for (const k of ['dusk', 'night'] as const) { const d = this.lightTo[k] - this.light[k], s = dt * this.lightRate; this.light[k] += clamp(d, -s, s); }
-    this.camera.update(dt); for (const f of [...this.ticks]) f(dt); for (const a of [...this.actors]) a.update(dt);
+    this.chaseCamera(dt); this.camera.update(dt); for (const f of [...this.ticks]) f(dt); for (const a of [...this.actors]) a.update(dt);
     for (const p of this.placed.values()) { p.t += dt; p.def.update?.(p, dt, this); }
     for (const e of [...this.entities]) e.update?.(dt, this); if (this.entities.some((e) => e.gone)) this.entities = this.entities.filter((e) => !e.gone); this.fx.update(dt);
   }
@@ -133,8 +142,14 @@ export class World {
     const half = c.viewW / 2 + 170; for (const a of this.actors) if (!a.hidden && !a.carrier && Math.abs(a.x - c.x) < half) list.push({ y: a.sortY ?? a.y, draw: () => a.draw(g) });
     list.sort((a, b) => a.y - b.y); for (const d of list) d.draw();
     this.scene.drawFront(g); this.run('over'); this.scene.drawLight(g, this.light, (x, y) => !this.actorAt(x, y)); this.fx.draw(g);
-    for (const a of this.actors) if (a.bubble && !a.hidden && !a.carrier) { const h = a.headTop, right = h.x < c.x + c.viewW / 2 - 100; a.bubble.draw(g, h.x + (right ? 16 : -16), Math.max(h.y - 2, c.y - c.h / c.zoom / 2 + 150), 0.85, right); }
+    for (const a of this.actors) if (a.bubble && !a.hidden && !a.carrier) { const b = a.bubble, h = a.head, top = a.headTop.y, q = (b.spot ??= this.bubbleSpot(a)), d = q.right ? 1 : -1; b.draw(g, h.x + d * (16 + q.side * h.r * 0.78), Math.max(top - 2 + q.side * h.r * 0.5, c.y - (c.h / 2 - 110) / c.zoom + 62), 0.85, q.right); }
     g.setTransform(c.dpr, 0, 0, c.dpr, 0, 0); this.run('screen');
+  }
+  /** 말풍선이 다른 판다의 얼굴을 가리지 않는 쪽: 머리 위 오른쪽·왼쪽, 귀 옆 오른쪽·왼쪽 */
+  private bubbleSpot(a: Actor) {
+    const h = a.head, c = this.camera, half = c.viewW / 2; let best = { right: true, side: 0 }, top = 1e9;
+    for (const side of [0, 1]) for (const right of [true, false]) { const d = right ? 1 : -1, x = h.x + d * (42 + side * h.r * 0.78), y = a.headTop.y - 36 + side * h.r * 0.5; let cost = side * 12 + (right ? 0 : 4) + (Math.abs(x - c.x) > half - 34 ? 200 : 0); for (const o of this.others(a)) cost += Math.max(0, o.head.r + 24 - Math.hypot(x - o.head.x, y - o.head.y - o.head.r * 0.1)); if (cost < top) { top = cost; best = { right, side }; } }
+    return best;
   }
   private run(at: string) { for (const h of this.hooks) if (h.at === at) { this.ctx.save(); h.fn(this.ctx, this); this.ctx.restore(); } }
   get bytes() { return { scene: this.scene.bytes, pandas: this.actors.reduce((s, a) => s + a.panda.parts.bytes, 0) }; }

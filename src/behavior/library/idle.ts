@@ -3,6 +3,7 @@ import { defineBehavior } from '../brain';
 import { pick, rand } from '../../world/actor';
 import { SPOTS } from '../../world/layout';
 import { game } from '../../game/game';
+import { SPACE } from '../../game/tuning';
 
 /** 앉아 쉬기: 두리번거리고, 가끔 몸짓 하나 */
 defineBehavior({ id: 'rest', cool: 0.25, weight: (a) => (a.around ? 0.5 + (1 - a.temper.active) * 0.4 : 0), *run(a) {
@@ -16,7 +17,11 @@ defineBehavior({ id: 'look', cool: 0.5, weight: (a) => (a.around ? 0.35 + (1 - a
 } });
 /** 어슬렁어슬렁 자리 옮기기 */
 defineBehavior({ id: 'stroll', cool: 0.35, weight: (a) => (a.around ? (a.canWalk ? 0.45 + a.temper.active * 0.45 : 0.3) : 0), *run(a, w) {
-  const s = w.freeSpot(a); yield* a.walkTo(s.x, s.y); yield* a.wait(rand(0.2, 0.6)); yield* a.pose('sit'); yield* a.wait(rand(1, 3));
+  const s = w.freeSpot(a); yield* a.goSit(s.x, s.y); yield* a.wait(rand(1, 3));
+} });
+/** 서로 얼굴을 가리고 있으면 슬쩍 비켜 앉는다 */
+defineBehavior({ id: 'makeway', cool: 0.12, weight: (a, w) => { if (!a.around || a.asleep || a.goal) return 0; const c = w.crowded(a); return c > SPACE.shy ? 5 * c : 0; }, *run(a, w) {
+  const s = w.freeSpot(a, { near: a, radius: 240 }); if (a.panda.pose !== 'sit') yield* a.pose('sit', { sec: 0.5 }); yield* a.goSit(s.x, s.y); yield* a.wait(rand(0.6, 1.6));
 } });
 /** 낮잠. 밤에는 모두 잘 잔다 */
 defineBehavior({ id: 'nap', cool: 2, weight: (a, w) => (a.around ? (w.t < 75 && w.time === 'day' ? 0 : w.time === 'night' ? 1.6 : w.time === 'dusk' ? 0.6 : 0.14 + (1 - a.temper.active) * 0.22) : 0), *run(a, w) {
@@ -43,6 +48,6 @@ defineBehavior({ id: 'munch', cool: 0.9, weight: (a) => (a.around && game.can(a.
 defineBehavior({ id: 'gazeaway', cool: 2, weight: (a) => (a.around ? 0.1 + (1 - a.temper.social) * 0.2 : 0), *run(a) { yield* a.pose('sit'); yield* a.pose('back', { sec: 0.7 }); yield* a.wait(rand(5, 9)); yield* a.pose('sit', { sec: 0.7 }); a.express('curious', 1.4); yield* a.wait(1.5); } });
 /** 아이에게 다가와 관심 끌기: 앞으로 와서 손 흔들기 */
 defineBehavior({ id: 'attention', cool: 0.9, weight: (a, w) => (a.around && a.canWalk && w.time !== 'night' ? a.temper.social ** 2 * 0.75 : 0), *run(a, w) {
-  const s = w.freeSpot(a, { near: w.frontSpot(), radius: 90 }); yield* a.walkTo(s.x, Math.max(700, s.y), { run: a.temper.active * 0.6 }); yield* a.pose('sit'); a.express('cheery', 3); a.panda.lookAt(0, 0.1, 3);
+  const s = w.freeSpot(a, { near: w.frontSpot(), radius: 90 }); yield* a.goSit(s.x, Math.max(700, s.y), { run: a.temper.active * 0.6 }); a.express('cheery', 3); a.panda.lookAt(0, 0.1, 3);
   yield* a.pose(a.temper.active > 0.6 && Math.random() < 0.5 ? 'cheer' : 'wave', { sec: 0.35 }); a.say(pick(['heart', 'ball', 'heart']), 2.4); yield* a.wait(1.7); yield* a.pose('sit', { sec: 0.4 }); yield* a.wait(rand(2.5, 5));
 } });
