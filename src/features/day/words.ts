@@ -11,7 +11,7 @@ const PAIRS = { 이: '이/가', 가: '이/가', 을: '을/를', 를: '을/를', 
 export const fill = (text: string, nameOf: NameOf) => text.replace(/\{(\w+)\}([이가을를은는과와](?=\s))?/g, (_, id: PandaId, j?: keyof typeof PAIRS) => (j ? josa(nameOf(id), PAIRS[j]) : nameOf(id)));
 export const newsText = (id: MilestoneId, nameOf: NameOf) => fill(MILESTONES.find((m) => m.id === id)?.text ?? '', nameOf);
 
-const FOOD: Record<string, string> = { bamboo: '대나무', shoot: '죽순', carrot: '당근', apple: '사과', bread: '판다 빵', milk: '우유' };
+const FOOD: Record<string, string> = { bamboo: '대나무', shoot: '죽순', carrot: '당근', apple: '사과', bread: '판다빵', milk: '우유' };
 const TOY: Record<string, string> = { ball: '공놀이를 했어요', bubble: '비눗방울 놀이를 했어요', bubbles: '비눗방울 놀이를 했어요', slide: '미끄럼틀을 탔어요', swing: '그네를 탔어요', pond: '물놀이를 했어요', hammock: '해먹을 탔어요' };
 export function deedText({ k, p, x }: Deed, nameOf: NameOf): string {
   const n = p ? nameOf(p) : '판다', to = `${n}에게`, obj = josa(n, '을/를'), with_ = josa(n, '이랑/랑');

@@ -57,7 +57,7 @@ class Village {
   skipDay() { return this.changeDay(() => game.advanceDay({ skipped: true })); }
   /** 하루를 바꾼다: 밤이 되고(이미 밤이면 그대로) → 밤하늘 막 뒤에서 자란 모습을 굽고 → 동이 튼 마을에서 깨어나 기지개를 켜고 → 다시 반긴다 */
   async changeDay(apply: () => void) {
-    if (this.curtain) return; const w = this.world, wait = (sec: number) => new Promise((ok) => setTimeout(ok, sec * 1000)), unhush = ui.hush(), was = this.world.busy; this.set({ curtain: '새 아침이 밝아요', veil: false }); w.busy = true;
+    if (this.curtain) return; const w = this.world, wait = (sec: number) => new Promise((ok) => setTimeout(ok, sec * 1000)), unhush = ui.hush(), was = this.world.busy; ui.unsay(); this.set({ curtain: '새 아침이 밝아요', veil: false }); w.busy = true;
     try {
       if (w.time !== 'night') { w.setTime('night', MORNING.nightfall); await wait(MORNING.nightfall + 0.1); }
       this.set({ veil: true }); await wait(VEIL); const t0 = performance.now(); for (const a of w.actors) a.brain.stop(); w.setTime('day', 0); apply(); w.syncActors(); while (!w.warm(14)) await tick(); while (!w.actors.every((a) => a.panda.warm(5, WAKE))) await tick(); void this.saver?.flush();

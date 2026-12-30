@@ -82,7 +82,7 @@ export class Flow {
   /** 도장을 눌렀다: 부탁한 판다 쪽으로 화면이 가고, 같은 그림의 말풍선과 한 문장이 나온다 */
   hint(id: string, auto = false) {
     const w = save.get().tasks.find((t) => t.id === id); if (!w) return; this.guided[id] = (this.guided[id] ?? 0) + 1; live.hint = { task: id, left: auto ? 1e6 : DAY.hintSec, auto, card: !auto || this.guided[id] === 1 }; const a = this.asker(w); if (w.what === 'twins' || a?.newborn) this.showBabies(a);
-    if (a && !auto) { if (!a.carrier) this.w.touched(a); this.w.camera.panTo(a.x); this.ask(w, a); } changed();
+    if (!auto) ui.unsay(); if (a && !auto) { if (!a.carrier) this.w.touched(a); this.w.camera.panTo(a.x); this.ask(w, a); } changed();
   }
   /** 부탁한 판다. 모두에게 하는 부탁이면 아직 못 받은 판다 */
   private asker(w: Wish): Actor | null { const id = w.who.length > 1 ? w.who.find((p) => !w.got.includes(p)) : w.by; return id ? this.w.actor(id) : null; }

@@ -64,7 +64,7 @@ export class World {
       const age = Math.round(game.age(p.id) * 20) / 20, old = this.actor(p.id); if (old && old.age === age) continue;
       const probe = new Panda(p.dna, age, 0.5), panda = new Panda(p.dna, age, this.pandaRes(age, probe.scale));
       if (old) { panda.t = old.panda.t; this.drop(old); }
-      const s = old ?? this.freeSpot(null) , a = new Actor(this, p.id, panda, s.x, s.y); if (a.newborn) { const i = this.actors.filter((o) => o.newborn).length; a.x = SPOTS.nest.x - 34 + i * 74; a.y = SPOTS.nest.y + i * 6; a.dir = i ? 1 : -1; panda.to('newborn', { dir: a.dir }); }
+      const s = old ?? this.freeSpot(null) , a = new Actor(this, p.id, panda, s.x, s.y); if (a.newborn) { const i = p.id === 'hu' ? 1 : 0; /* 날이 바뀌어 새로 만들 때도 둘이 나란히 */ a.x = SPOTS.nest.x - 34 + i * 74; a.y = SPOTS.nest.y + i * 6; a.dir = i ? 1 : -1; panda.to('newborn', { dir: a.dir }); }
       this.actors.push(a);
     }
     if (this.actors.some((a) => a.newborn) && !this.entities.some((e) => e === this.nest)) this.entities.push(this.nest); else if (!this.actors.some((a) => a.newborn)) this.entities = this.entities.filter((e) => e !== this.nest);

@@ -1,5 +1,5 @@
 // petting.ts — 쓰다듬기를 알려 주는 손. 버튼을 누르면 손이 내려와 대신 쓰다듬고, 아직 익숙하지 않은 아이에게는 손 그림이 좌우로 움직이며 "여기를 문질러 봐" 하고 보여 준다.
-import { clamp, defineSlice, PET, prop, smooth, type Actor, type Ctx, type World } from '../../kit';
+import { clamp, defineSlice, HAND, PET, prop, smooth, type Actor, type Ctx, type World } from '../../kit';
 import type { Zone } from '../../panda/panda';
 import { pettingHand } from './arms';
 
@@ -16,11 +16,11 @@ export function spotOf(a: Actor, zone: Zone): { x: number; y: number; w: number 
 }
 export class Petting {
   /** 버튼으로 쓰다듬는 중인 판다 */
-  a: Actor | null = null; private t = 0; private zone: Zone = 'head'; private turn = new Map<string, number>(); private px = 0; private hint: { a: Actor; t: number } | null = null; private show = 0; private at = { x: 0, y: 0 };
+  a: Actor | null = null; private t = 0; private zone: Zone = 'head'; private turn = new Map<string, number>(); private hint: { a: Actor; t: number } | null = null; private show = 0; private at = { x: 0, y: 0 };
   /** rub: 한 번 문지른 만큼의 반응을 부탁한다 */
   constructor(private w: World, private rub: (a: Actor, zone: Zone, x: number, y: number, px: number) => void) {}
   /** 손이 내려와 쓰다듬는다. 누를 때마다 다른 곳(머리 → 볼 → 배 → 등) */
-  start(a: Actor) { const n = this.turn.get(a.id) ?? 0; this.turn.set(a.id, n + 1); this.a = a; this.t = 0; this.zone = a.newborn ? 'back' : ORDER[n % 4]; this.hint = null; a.attend(PET.auto + 1.4); const s = spotOf(a, this.zone); this.at = { x: s.x, y: s.y }; this.px = s.x; }
+  start(a: Actor) { const n = this.turn.get(a.id) ?? 0; this.turn.set(a.id, n + 1); this.a = a; this.t = 0; this.zone = a.newborn ? 'back' : ORDER[n % 4]; this.hint = null; a.attend(PET.auto + 1.4); const s = spotOf(a, this.zone); this.at = { x: s.x, y: s.y }; }
   /** 판다를 톡 누른 뒤: 머리를 내밀고 기다리며 손 그림이 좌우로 움직인다 */
   invite(a: Actor) { if (needsHint() && !a.asleep && !a.newborn) this.hint = { a, t: -PET.hintDelay }; }
   stop() { this.a = null; this.hint = null; }
@@ -30,7 +30,7 @@ export class Petting {
     const a = this.a, h = this.hint; let on = false;
     if (a) {
       this.t += dt; if (this.t > PET.auto || a.hidden || a.carrier) { this.a = null; if (!a.hidden && !a.carrier) this.invite(a); }
-      else { const s = spotOf(a, this.zone), x = s.x + Math.sin(this.t * 7.4) * s.w, y = s.y + Math.cos(this.t * 14.8) * 3; on = this.t < PET.auto - 0.25; this.at = { x, y }; if (this.t > 0.3) { this.rub(a, this.zone, x, y, Math.abs(x - this.px) * this.w.camera.zoom); } this.px = x; }
+      else { const s = spotOf(a, this.zone), x = s.x + Math.sin(this.t * 7.4) * s.w, y = s.y + Math.cos(this.t * 14.8) * 3; on = this.t < PET.auto - 0.25; this.at = { x, y }; if (this.t > 0.3) { this.rub(a, this.zone, x, y, (dt / (PET.auto - 0.3)) * HAND.pettedAt * PET.autoRub); } }
     } else if (h) {
       if (h.a.panda.reacting && h.t < 0) h.t = -PET.hintDelay; h.t += dt; if (h.t > PET.hint || h.a.hidden || h.a.carrier || this.w.busy || h.a.asleep) this.hint = null;
       else if (h.t > 0) { const s = spotOf(h.a, 'head'), sway = Math.sin(h.t * 4.2); on = h.t < PET.hint - 0.3; this.at = { x: s.x + sway * s.w * 0.9, y: s.y - 6 }; h.a.attend(0.4); h.a.panda.stroke(sway * 0.45, -0.7); if (h.t < dt * 2) h.a.express('cheery', PET.hint); }

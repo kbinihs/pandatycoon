@@ -23,6 +23,7 @@ class Ui {
     this.changed();
   }
   /** 짧은 한 문장을 잠깐 보여 준다 */
+  /** 떠 있는 말을 거둔다 */ unsay() { if (!this.toast) return; clearTimeout(this.timer); this.toast = null; this.changed(); }
   say(text: string, sec = 2.6) { this.toast = { text, key: ++this.n }; clearTimeout(this.timer); this.timer = setTimeout(() => { this.toast = null; this.changed(); }, sec * 1000); this.changed(); }
   /** 도구 줄 숨기기. 돌려주는 함수로 되돌린다 */
   hush() { this.quiet++; this.pick(null); let on = true; return () => { if (on) { on = false; this.quiet--; this.changed(); } }; }
