@@ -1,15 +1,15 @@
 // share.ts — 놀이와 놀이기구가 함께 쓰는 것: 즐거움 알리기, 판다 보내기, 판다가 쥔 장난감의 자리
-import { bus, clamp, game, josa, PLAY, PRIO, smooth, TOY_NAME, ui, type Actor, type PandaId, type Placed, type Script, type ToyId, type World } from '../../kit';
+import { bus, clamp, game, josa, PLAY, PRIO, smooth, TOY_NAME, traitsOf, ui, type Actor, type PandaId, type Placed, type Script, type ToyId, type World } from '../../kit';
 import { errand, isFavorite, toyWish, wantsAgain, type Player } from './rules';
 
 export const sfx = (name: string, a?: Actor) => bus.emit('sfx', { name, panda: a?.id });
-export const playerOf = (a: Actor): Player => ({ id: a.id, temper: a.temper, ride: game.can(a.id, 'ride'), walk: a.canWalk });
+export const playerOf = (a: Actor): Player => ({ id: a.id, temper: a.temper, likes: traitsOf(a.rec).toys, ride: game.can(a.id, 'ride'), walk: a.canWalk });
 export const canPlay = (a: Actor) => a.around && game.can(a.id, 'play');
 
 /** 놀이의 제일 신나는 순간에 부른다. 아이가 시킨 놀이면 "놀아 주었다"고 치고, 좋아하는 놀이였으면 알아낸다. 화폐는 주지 않는다 */
 export function joy(a: Actor, toy: ToyId, asked = a.brain.prio >= PRIO.asked) {
   const ride = [...a.world.placed.values()].find((p) => p.user === a && p.def.id === toy); if (ride) { asked ||= !!ride.data.cheered; ride.data.joyed = 1; }
-  const fav = isFavorite(a.id, toy); if (!asked) { if (fav) a.hearts(2, 0.5); return; }
+  const fav = isFavorite(a.id, toy, playerOf(a).likes); if (!asked) { if (fav) a.hearts(2, 0.5); return; }
   bus.emit('played', { panda: a.id, toy }); if (!fav) { a.hearts(1, 0.5); return; }
   a.hearts(3); if (game.discover(a.id, 'toy:' + toy)) { a.hearts(6); ui.say(`${josa(a.rec.name, '은/는')} ${josa(TOY_NAME[toy], '을/를')} 제일 좋아해요!`, 3.6); sfx('found', a); }
 }

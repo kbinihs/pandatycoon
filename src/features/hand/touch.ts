@@ -1,12 +1,12 @@
 // touch.ts — 마을에서 맨손으로 판다를 만지는 일: 톡, 쓰다듬기, 길게 눌러 안기
-import { bus, clamp, FAMILY, game, HAND, josa, PET, PRIO, prop, ui, type Actor, type Touch, type World } from '../../kit';
+import { bus, clamp, game, HAND, josa, PET, PRIO, prop, traitsOf, ui, type Actor, type Touch, type World } from '../../kit';
 import type { Zone } from '../../panda/panda';
 import { learned, Petting } from './petting';
 import { StrokeMeter, type StrokeResult } from './stroke';
 import { nextTap } from './taps';
 
 /** 이 판다가 쓰다듬으면 제일 좋아하는 곳 */
-export const petSpot = (a: Actor): Zone => FAMILY.find((m) => m.id === a.id)!.petSpot;
+export const petSpot = (a: Actor): Zone => traitsOf(a.rec).petSpot;
 /** 쓰다듬은 결과를 판다의 몸짓으로. 마을에서도 품에서도 똑같이 쓴다 */
 export function petResponse(a: Actor, zone: Zone, r: StrokeResult, favorite: boolean, hearts: (n: number) => void) {
   a.express(favorite ? 'bliss' : 'soothed', favorite ? 1.6 : 1.3); if (favorite && !a.asleep) a.panda.enjoy();

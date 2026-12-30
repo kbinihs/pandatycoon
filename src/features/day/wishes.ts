@@ -1,7 +1,8 @@
 // wishes.ts — 누가 무엇을 바랄지 고르는 순수한 규칙. 같은 날 같은 시각, 같은 형편이면 언제 불러도 같다.
 import { can, ageOn, stageOf } from '../../game/growth';
+import { traitsOf } from '../../game/family';
 import type { PandaRecord } from '../../game/state';
-import { ABILITY, CLOCK, FAMILY, FOODS, PRICE, WISH, type Ability, type PandaId } from '../../game/tuning';
+import { ABILITY, CLOCK, FOODS, PRICE, WISH, type Ability, type PandaId } from '../../game/tuning';
 import { EASY, FIRST_DAY, groupOf, wish, type Group, type What, type Wish } from './rules';
 
 type Rec = Pick<PandaRecord, 'id' | 'growth' | 'bornDay'>;
@@ -24,7 +25,7 @@ export function able(s: Scene, p: Rec, what: What, x?: string): boolean {
   const newborn = newbornOf(s), baby = newborn.includes(p.id), busy = p.id === 'mom' && newborn.length > 0, may = (a: Ability) => can(p, a, s.day);
   if (baby) return what === 'pet' || what === 'hug' || what === 'weigh' || what === 'check' || (what === 'feed' && x === 'milk'); // 품에 안긴 채로도, 포대기에서도 되는 것만
   switch (what) {
-    case 'feed': return !x || (!(busy && x === 'milk') && (x !== 'bamboo' || may('bamboo')) && (FAMILY.find((m) => m.id === p.id)!.taste as Record<string, number>)[x] > 0);
+    case 'feed': return !x || (!(busy && x === 'milk') && (x !== 'bamboo' || may('bamboo')) && (traitsOf(p).taste as Record<string, number>)[x] > 0);
     case 'ball': case 'bubble': case 'play': return may('play') && !busy;
     case 'ride': return !!x && !isRoof(x) && has(s, x) && may('play') && !busy && (!WISH.needsRide.includes(x) || may('ride'));
     case 'weigh': case 'check': return !busy; // 안고 있으면 체중계와 청진기는 아기 차지다

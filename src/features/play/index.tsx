@@ -3,7 +3,7 @@ import { useEffect, useReducer } from 'preact/hooks';
 import { bus, Button, Icon, PRIO, registerFeature, TOY_NAME, Tray, ui, useGame, type Placed, type ToyId, type Touch, type World } from '../../kit';
 import { TAP_SLOP } from '../../world/pointer';
 import './art';
-import { BallGame } from './ball';
+import { BallGame, memory } from './ball';
 import { Bubbles } from './bubbles';
 import './play.css';
 import { canPlay, cheerOn, choose, chosen, comeUp, floor, sendTo } from './share';
@@ -47,7 +47,7 @@ registerFeature({
     } }],
   behaviors: [{ id: 'ballplay', cool: 0.7, weight: (a) => ball?.wish(a) ?? 0, *run(a) { yield* ball.ownPlay(a); } }],
   setup(w) {
-    world = w; ball = new BallGame(w); bubbles = new Bubbles(w); bus.on('tapped', ({ panda }) => choose(w, panda)); bus.on('placed', changed);
+    world = w; ball = new BallGame(w); bubbles = new Bubbles(w); bus.on('tapped', ({ panda }) => choose(w, panda)); bus.on('placed', changed); bus.on('replaced', (e) => memory.change((d) => { delete d.ball[e.panda]; }));
     // 타고 있는 판다를 누르면 손보다 먼저 받아 "더 세게!"
     w.pointer.add({ id: 'cheer', priority: 20, down: (t) => !w.busy && !!t.actor && [...w.placed.values()].some((p) => p.user === t.actor && p.data.on), up: (t, _w, tap) => { const p = tap && t.actor ? [...w.placed.values()].find((q) => q.user === t.actor) : null; if (p) cheerOn(p); } });
     // 고른 판다의 발밑에 동그라미

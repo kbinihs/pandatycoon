@@ -1,5 +1,5 @@
 // feed.ts — 먹이를 건네고, 대답(먹는다·고개 돌린다·놓친다·배부르다)에 맞는 장면을 이어 준다.
-import { bus, defineSlice, FAMILY, FEED, FOODS, game, josa, pick, PRIO, ui, type Actor, type FoodId, type PandaId, type Script, type Spot, type Taste, type World } from '../../kit';
+import { bus, defineSlice, FEED, FOODS, game, josa, pick, PRIO, traitsOf, ui, type Actor, type FoodId, type PandaId, type Script, type Spot, type Taste, type World } from '../../kit';
 import { foodIcon, hold, type Held } from './art';
 import { Dropped, toss } from './drop';
 import { fumble, glide, heldSize, sfx, sniff, STYLE, type Meal } from './eat';
@@ -8,7 +8,7 @@ import { frontLine, inView, makeWay, roomy, stepAside } from './place';
 import { answer, eat, isFull, type Tummy } from './rules';
 
 export const save = defineSlice('food', { initial: () => ({ tummy: {} as Partial<Record<PandaId, Tummy>>, /** 먹어 본 것과 횟수 */ tried: {} as Partial<Record<PandaId, Partial<Record<FoodId, number>>>> }) });
-export const tasteOf = (id: PandaId, f: FoodId): Taste => FAMILY.find((m) => m.id === id)!.taste[f];
+export const tasteOf = (id: PandaId, f: FoodId): Taste => traitsOf(game.panda(id)).taste[f];
 export const tried = (id: PandaId, f: FoodId) => save.get().tried[id]?.[f] ?? 0;
 const now = () => Date.now() / 1000, label = (f: FoodId) => FOODS.find((o) => o.id === f)!.label;
 const remember = (id: PandaId, f: FoodId) => save.change((d) => { const t = (d.tried[id] ??= {}); t[f] = (t[f] ?? 0) + 1; });
@@ -18,7 +18,7 @@ export class Feeder {
   /** 땅에 놓인 먹이 */ ground: Dropped[] = []; private next = new Map<PandaId, FoodId>(); private nursery: Nursery; private told = new Set<string>();
   constructor(private w: World) {
     this.nursery = new Nursery(w, (a) => { this.finish(a, 'milk', tasteOf(a.id, 'milk')); (a.carrier ?? a).hearts(2, 0.5); });
-    w.onTick((dt) => { this.ground = this.ground.filter((d) => !d.gone); for (const d of this.ground) if (!d.taken && d.landed && (d.wait -= dt) <= 0) this.call(d); }); bus.on('dayStarted', () => { save.get().tummy = {}; this.ground.forEach((d) => { d.gone = true; }); }); bus.on('wantedFood', (l) => { this.wanted = l; });
+    w.onTick((dt) => { this.ground = this.ground.filter((d) => !d.gone); for (const d of this.ground) if (!d.taken && d.landed && (d.wait -= dt) <= 0) this.call(d); }); bus.on('dayStarted', () => { save.get().tummy = {}; this.ground.forEach((d) => { d.gone = true; }); }); bus.on('replaced', ({ panda }) => save.change((d) => { delete d.tummy[panda]; delete d.tried[panda]; })); bus.on('wantedFood', (l) => { this.wanted = l; });
   }
   /** 오늘 부탁한 먹이. 배가 불러도 이것은 먹는다 */ private wanted: { panda: PandaId; food: string }[] = [];
   private full(a: Actor, f: FoodId) { return !this.wanted.some((q) => q.panda === a.id && (!q.food || q.food === f)) && isFull(save.get().tummy[a.id], now(), a.temper.hungry, tasteOf(a.id, f)); }

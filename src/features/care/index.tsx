@@ -1,6 +1,6 @@
 // 돌봄 — 체중계, 빗자루, 빗, 청진기. 판다는 늘 튼튼하다. 돌보는 동안의 얼굴이 재미다.
 import { useEffect, useReducer, useState } from 'preact/hooks';
-import { Button, Follow, game, Icon, PandaFace, registerFeature, Tray, ui, useGame, type Actor, type PandaId, type World } from '../../kit';
+import { bus, Button, Follow, game, Icon, PandaFace, registerFeature, Tray, ui, useGame, type Actor, type PandaId, type World } from '../../kit';
 import { makeWay, near } from '../food/place';
 import './art';
 import { Combing } from './comb';
@@ -41,7 +41,7 @@ registerFeature({
     },
   }],
   setup(w: World) {
-    weigh = new Weighing(w, () => { for (const f of [...subs]) f(); }); sweep = new Sweeping(w); comb = new Combing(w); heart = new Hearing(w);
+    weigh = new Weighing(w, () => { for (const f of [...subs]) f(); }); sweep = new Sweeping(w); comb = new Combing(w); heart = new Hearing(w); bus.on('replaced', (e) => save.change((d) => { delete d.log[e.panda]; }));
     for (const id of ['mom', 'dad', 'first', 'gom', 'hu'] as PandaId[]) w.entities.push({ x: 0, y: 0, get sortY() { const a = w.actor(id); return a ? (a.sortY ?? a.y) - 0.5 : 0; }, draw(g) { const a = w.actor(id); if (a) comb!.halo(g, a); } });
   },
 });

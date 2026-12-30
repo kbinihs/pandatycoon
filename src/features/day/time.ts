@@ -1,5 +1,7 @@
 // time.ts — 지금이 몇 시이고 다음에 무슨 일이 오는지. 그림을 모르는 순수한 규칙.
-import { CLOCK, MILESTONES } from '../../game/tuning';
+import { game } from '../../game/game';
+import { daysToMilestone } from '../../game/growth';
+import { CLOCK } from '../../game/tuning';
 import type { Phase } from './state';
 
 /** 하늘 그림의 네 모습: 아침 → 낮 → 저녁 → 밤 */
@@ -18,7 +20,7 @@ export function nextText(hour: number, phase: Phase, done: number): string {
   if (phase === 'night') return '모두 자고 있어요'; if (hour >= CLOCK.night) return '모두 자러 가고 있어요'; if (hour >= CLOCK.dusk) return `${hourText(CLOCK.night)}에 모두 자러 가요`;
   const wave = CLOCK.wishes.find((h) => h > hour); return wave && done ? `${hourText(wave)}에 새 부탁이 와요` : `${hourText(CLOCK.dusk)}에 해가 져요`;
 }
-/** 다음 좋은 일(성장·탄생)까지 남은 날. 더 없으면 null */
-export function daysToNews(day: number): number | null { const m = MILESTONES.map((q) => q.day).filter((d) => d > day).sort((a, b) => a - b)[0]; return m ? m - day : null; }
+/** 다음 좋은 일(성장·이사·탄생)까지 남은 날. 쌍둥이의 순환이 이어지므로 언제나 있다 */
+export function daysToNews(day: number, born = game.twinsBorn): number { return daysToMilestone(day, born); }
 const DAYS = ['', '하루', '이틀', '사흘', '나흘'];
 export const newsSoon = (left: number) => (left === 1 ? '내일 좋은 일이 있어요' : `${DAYS[left] ?? left + '일'} 뒤에 좋은 일이 있어요`);

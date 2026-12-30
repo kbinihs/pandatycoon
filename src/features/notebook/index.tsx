@@ -2,7 +2,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { box, brush, bus, COLOR, css, defineProp, ellipse, game, Icon, PandaFace, registerFeature, tapSound, useGame, useRegistry, Window, type PandaId } from '../../kit';
-import { Favorites, Firsts, NameTag } from './pages';
+import { Favorites, Firsts, NameTag, Neighbors } from './pages';
 import './notebook.css';
 
 const C = COLOR;
@@ -12,7 +12,7 @@ defineProp('pencil', (g) => { g.save(); g.translate(50, 50); g.rotate(0.75); bru
 let last = 'first'; // 마지막에 본 쪽: 판다 이름표 또는 'book:쪽'
 const Tab = ({ on, label, go, children }: { on: boolean; label: string; go(): void; children: ComponentChildren }) => <button type="button" class={`nb-tab ${on ? 'on' : ''}`} aria-pressed={on} aria-label={label} onClick={go}>{children}</button>;
 function Notebook({ close }: { close(): void }) {
-  useGame(); const reg = useRegistry(), family = game.family, books = reg.pages.filter((p) => p.per === 'book'), each = reg.pages.filter((p) => p.per === 'panda'), [tab, setTab] = useState(last), body = useRef<HTMLDivElement>(null);
+  useGame(); const reg = useRegistry(), family = game.family, books = reg.pages.filter((p) => p.per === 'book' && (p.id !== 'neighbors' || game.state.alumni.length)), each = reg.pages.filter((p) => p.per === 'panda'), [tab, setTab] = useState(last), body = useRef<HTMLDivElement>(null);
   const book = books.find((p) => 'book:' + p.id === tab), panda: PandaId = family.some((p) => p.id === tab) ? (tab as PandaId) : family[0]?.id ?? 'mom';
   const go = (t: string) => { tapSound(); bus.emit('sfx', { name: 'page' }); last = t; setTab(t); }; useEffect(() => { body.current?.closest('.scroll')?.scrollTo(0, 0); }, [tab]);
   return <Window class="notebook" close={close}><nav class="nb-tabs">{family.map((p) => <Tab key={p.id} go={() => go(p.id)} on={!book && p.id === panda} label={p.name}><PandaFace id={p.id} size={50} /></Tab>)}{books.map((p) => <Tab key={p.id} go={() => go('book:' + p.id)} on={book === p} label={p.label}><Icon id={p.icon} size={44} /></Tab>)}</nav>
@@ -20,5 +20,5 @@ function Notebook({ close }: { close(): void }) {
 }
 registerFeature({
   id: 'notebook', tools: [{ id: 'notebook', label: '수첩', icon: 'notebook', order: 50, window: Notebook, onOpen: () => bus.emit('sfx', { name: 'page' }) }],
-  pages: [{ id: 'name', order: 10, label: '', icon: 'tag', per: 'panda', view: NameTag }, { id: 'favorites', order: 20, label: '좋아하는 것', icon: 'heart', per: 'panda', view: Favorites }, { id: 'firsts', order: 40, label: '처음 한 일', icon: 'star', per: 'panda', view: Firsts }],
+  pages: [{ id: 'name', order: 10, label: '', icon: 'tag', per: 'panda', view: NameTag }, { id: 'favorites', order: 20, label: '좋아하는 것', icon: 'heart', per: 'panda', view: Favorites }, { id: 'firsts', order: 40, label: '처음 한 일', icon: 'star', per: 'panda', view: Firsts }, { id: 'neighbors', order: 70, label: '옆 마을 식구', icon: 'house', per: 'book', view: Neighbors }],
 });

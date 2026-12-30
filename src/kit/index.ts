@@ -7,6 +7,8 @@ export { game, dateKey } from '../game/game';
 export { bus, type GameEvents } from '../game/events';
 export { defineSlice, type Slice } from '../game/slice';
 export * from '../game/tuning';
+export { traitsOf, type Traits } from '../game/family';
+export type { Alumnus, PandaRecord } from '../game/state';
 export { stageOf, eyesOpen, type Stage } from '../game/growth';
 export { defineBehavior, PRIO, type Behavior, type Script } from '../behavior/brain';
 export { Actor, pick, rand } from '../world/actor';

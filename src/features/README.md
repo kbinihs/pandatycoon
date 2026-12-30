@@ -54,6 +54,7 @@ registerFeature({
 - **판다의 부탁**: 새 종류는 `day/rules.ts`의 `What`·`KINDS`·`factsOf`, `day/wishes.ts`의 `able`·`wants`, `day/words.ts`의 `wishText`에 더한다. 부탁한 먹이와 놀이기구는 `wantedFood`·`wantedRide`로 알린다. 다음 날로 넘기려면 `bus.emit('skipDay', {})`.
 - **기능끼리**: `bus`로만. 새 사건은 자기 파일에서 `declare module '../../game/events' { interface GameEvents { … } }`.
 - **소리**: `bus.emit('sfx', { name })`으로 부탁만 한다. 이름은 `sound/recipes.ts`에 있고, 먹는 소리는 `bite-`·`chew-`·`nibble-`·`swallow-` 뒤에 먹이 이름을 붙인다(`chew-apple`). 귀 없이 살피려면 `node tools/sound.cjs`. 소리 기능이 듣고 `game.state.sound`를 지킨다.
+- **판다의 성격·취향**: `traitsOf(actor.rec)`이나 `traitsOf(game.panda(id))`로 묻는다. `FAMILY`는 처음 식구의 표일 뿐이다. 쌍둥이 자리(`gom`·`hu`)에는 때마다 다른 판다가 살고 비어 있는 날도 있다. 판다마다 적어 두는 조각은 `replaced`(`{ panda }`)를 듣고 비운다. 지난날의 이름은 `game.nameOn(id, day)`.
 - **조정값**은 `src/game/tuning.ts`, 화면 문장은 짧은 한 문장. 이름 뒤 조사는 `josa(이름, '이/가')`.
 
 ## 확인
