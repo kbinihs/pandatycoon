@@ -2,10 +2,10 @@
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: true });
 const SIZES = { phone: [390, 844], tall: [820, 1180], wide: [1180, 820], phonewide: [844, 390] };
-let srv, browser;
+let srv, browser, starting;
 /** save: 미리 넣어 둘 저장(function (game) {...} 문자열). day: 며칠째로 시작할지 */
 async function open(size, { dpr = 2, keeper = '하늘', day = 1, ua, wait = true, prod = false, rate = 1, query = '' } = {}) {
-  if (!srv) { const v = await import('vite'), root = path.join(__dirname, '..'); srv = prod ? await v.preview({ root, preview: { port: 0 }, logLevel: 'error' }) : await v.createServer({ root, server: { port: 0, hmr: false, watch: null }, logLevel: 'error' }); if (!prod) await srv.listen(); browser = await chromium.launch(); }
+  await (starting ??= (async () => { const v = await import('vite'), root = path.join(__dirname, '..'); srv = prod ? await v.preview({ root, preview: { port: 0 }, logLevel: 'error' }) : await v.createServer({ root, server: { port: 0, hmr: false, watch: null }, logLevel: 'error' }); if (!prod) await srv.listen(); browser = await chromium.launch(); })()); // 여러 화면을 한꺼번에 띄워도 서버와 브라우저는 하나
   const [width, height] = SIZES[size] ?? size, ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, hasTouch: true, userAgent: ua, locale: 'ko-KR' }), page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => { errors.push(e.message); console.log('PAGE ERROR', e.stack); }); page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) { errors.push(m.text()); console.log('CONSOLE', m.text()); } });
   const url = srv.resolvedUrls.local[0] + '?debug' + query; const cdp = await ctx.newCDPSession(page); if (rate > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate }); await page.goto(url); if (wait) { await page.waitForFunction(() => window.__village && __village.stage !== 'loading', null, { timeout: 60000 }); if (day > 1) await page.evaluate((d) => { const { game } = __kit; while (game.day < d) game.advanceDay(); __village.world.syncActors(); while (!__village.world.warm(50)); }, day); if (keeper) await page.evaluate((k) => { if (__village.stage === 'name') __village.named(k); }, keeper); }
