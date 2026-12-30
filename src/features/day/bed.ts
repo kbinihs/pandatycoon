@@ -4,7 +4,7 @@ import { cradle } from '../../behavior/library/baby';
 
 interface Bed { x: number; y: number; dir: -1 | 1 }
 /** 엄마 아빠가 머리를 맞대고, 아이들은 그 앞에 */
-const BEDS: Record<PandaId, Bed> = { mom: { x: 668, y: 636, dir: 1 }, dad: { x: 876, y: 648, dir: -1 }, first: { x: 716, y: 742, dir: 1 }, gom: { x: 612, y: 716, dir: 1 }, hu: { x: 838, y: 738, dir: -1 } };
+const BEDS: Record<PandaId, Bed> = { mom: { x: 656, y: 662, dir: 1 }, dad: { x: 902, y: 622, dir: -1 }, first: { x: 738, y: 774, dir: 1 }, gom: { x: 604, y: 744, dir: 1 }, hu: { x: 926, y: 738, dir: -1 } };
 /** 엄마가 갓난아기를 안고 자는 동안은 그 옆에 */
 const NEST: Partial<Record<PandaId, Bed>> = { dad: { x: 596, y: 640, dir: 1 }, first: { x: 676, y: 744, dir: 1 } };
 export const BED_CENTER = 766;

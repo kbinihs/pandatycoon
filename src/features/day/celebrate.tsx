@@ -1,6 +1,7 @@
 // celebrate.tsx — 새로운 일이 생긴 날의 짧은 장면. 그 판다가 실제로 해 보이고, 해낸 순간 축하한다.
 import { useEffect, useReducer } from 'preact/hooks';
 import { brush, bus, clamp, ellipse, game, Icon, PRIO, prop, rand, SPOTS, ui, WORLD, type Actor, type Entity, type MilestoneId, type PandaId, type Script, type World } from '../../kit';
+import { cradle } from '../../behavior/library/baby';
 import { sfx } from './store';
 import { newsText } from './words';
 
@@ -16,6 +17,8 @@ const CENTER = SPOTS.gather.x, NEST = SPOTS.nest;
 // ---------- 장면들 ----------
 /** 양옆에서 지켜보다가 해내면 함께 기뻐한다 */
 const watch = (s: Stage, ids: PandaId[], x: number, y: number, gap: number, yay: () => boolean) => { let n = 0; for (const id of ids) { const a = s.actor(id); if (!a || a.newborn) continue; const side = n++ % 2 ? 1 : -1, back = Math.floor((n - 1) / 2); void s.play(a, function* (q) { yield* q.walkTo(x + side * (gap + back * 90), y - back * 16, { run: 0.6 }); yield* q.pose('sit', { sec: 0.4 }); while (!yay()) { q.lookAt(x, y + 20, 0.6); yield; } yield* q.wait(rand(0, 0.3)); q.express('happy', 4); q.hearts(2); yield* q.pose('cheer', { sec: 0.35 }); yield* q.wait(2.2); yield* q.pose('sit', { sec: 0.4 }); yield* q.wait(1); }); } };
+/** 주인공이 아닌 식구는 옆으로 비켜 앉아 구경한다. 아직 잘 못 걷는 아기는 조금만 */
+const aside = (s: Stage, leads: PandaId[], x: number, yay: () => boolean) => { let n = 0; for (const a of s.w.actors) { if (leads.includes(a.id) || !a.around || a.role !== 'kid') continue; const side = a.id === 'gom' ? -1 : a.id === 'hu' ? 1 : n++ % 2 ? 1 : -1, to = x + side * (a.canWalk ? 236 : 150); void s.play(a, function* (q) { yield* q.walkTo(to, a.canWalk ? 706 : 742, { run: 0.6 }); yield* q.pose('sit', { sec: 0.4 }); while (!yay()) { q.lookAt(x, 720, 0.6); yield; } q.express('happy', 4); yield* q.react('cheer'); yield* q.wait(1.6); }); } };
 const SCENES: Record<MilestoneId, (s: Stage) => Promise<void>> = {
   async meet(s) { // 모두 손을 흔든다
     const up = s.w.actors.filter((a) => a.around), xs = up.map((a) => a.x); s.frame((Math.min(...xs) + Math.max(...xs)) / 2, 640, Math.max(...xs) - Math.min(...xs) + 280, 420); await s.pause(0.8); s.cheer();
@@ -37,20 +40,22 @@ const SCENES: Record<MilestoneId, (s: Stage) => Promise<void>> = {
     });
   },
   async 'twins-born'(s) { // 등 돌리고 앉은 엄마… 돌아보면 품에 쌍둥이
-    const mom = s.actor('mom')!, babies = s.w.actors.filter((a) => a.newborn); let yay = false; s.frame(NEST.x - 6, NEST.y - 62, 400, 420, 1.6); watch(s, ['dad', 'first'], NEST.x, 726, 158, () => yay);
+    const mom = s.actor('mom')!, babies = s.w.actors.filter((a) => a.newborn); let yay = false; s.frame(NEST.x - 6, NEST.y - 62, 400, 420, 1.6); 
+    const see = (id: PandaId, x: number, y: number) => void s.play(s.actor(id), function* (a) { yield* a.walkTo(x, y, { run: 0.5 }); yield* a.pose('sit', { sec: 0.4 }); a.express('curious', 8); while (!yay) { a.lookAt(NEST.x, NEST.y - 80, 0.6); yield; } a.express('happy', 5); a.hearts(3); if (id === 'first') { yield* a.react('hop'); yield* a.pose('cheer', { sec: 0.3 }); yield* a.wait(1.6); yield* a.pose('sit', { sec: 0.4 }); } yield* a.wait(4); a.lookAt(NEST.x, NEST.y - 60, 4); a.express('tender', 4); yield* a.wait(3); });
+    see('dad', NEST.x - 196, 640); see('first', NEST.x - 132, 748); // 아기들을 가리지 않는 자리
     const born = s.play(mom, function* (a) {
       try {
         for (const b of babies) b.carrier = a; a.x = NEST.x + 4; a.y = NEST.y - 12; yield* a.pose('back', { sec: 0.5 }); yield* a.wait(1.6); for (let i = 0; i < 3; i++) { sfx('heartbeat'); a.panda.S.jelly.d += 0.9; a.hearts(1, 0.7); yield* a.wait(0.85); }
-        a.panda.babies = babies.map((b) => b.panda); a.express('tender', 30); yield* a.pose('cradle', { sec: 0.9 }); for (const b of babies) { b.panda.react('squeak'); sfx('pop'); yield* a.wait(0.35); } yay = true; s.cheer(); a.hearts(6, 0.8); s.frame(NEST.x + 4, NEST.y - 96, 210, 250, 2.4); yield* a.wait(2.6); names(s, a, babies); for (let i = 0; i < 4; i++) { babies[i % 2]?.panda.react('squeak'); a.hearts(2, 0.55); yield* a.wait(1.15); }
-      } finally { for (const b of babies) b.carrier = null; a.panda.babies = []; }
-    }); await born;
+        a.panda.babies = babies.map((b) => b.panda); a.express('tender', 30); yield* a.pose('cradle', { sec: 0.9 }); for (const b of babies) { b.panda.react('squeak'); sfx('pop'); yield* a.wait(0.35); } yay = true; s.cheer(); a.hearts(6, 0.8); s.frame(NEST.x + 4, NEST.y - 78, 190, 210, 2.6); yield* a.wait(2.6); names(s, a, babies); for (let i = 0; i < 4; i++) { babies[i % 2]?.panda.react('squeak'); a.hearts(2, 0.55); yield* a.wait(1.15); }
+      } finally { for (const b of babies) b.carrier = null; a.panda.babies = []; tags = []; bump(); }
+    }); if (await born) void mom.brain.perform('nurse', (a) => cradle(a, s.w, 40), PRIO.social); // 장면이 끝나도 계속 안고 있는다
   },
   async 'eyes-open'(s) { // 감고 있던 눈이 반짝
     const babies = s.w.actors.filter((a) => a.newborn), shut = new Set(babies.map((b) => b.panda)), off = s.w.onDraw('under', () => { for (const p of shut) p.blink = 1; }); let yay = false;
     try {
       void s.play(s.actor('mom'), function* (a) { yield* a.walkTo(NEST.x + 4, NEST.y - 14); yield* a.pose('sit', { sec: 0.4 }); a.express('tender', 4); while (!yay) { a.lookAt(NEST.x, NEST.y, 0.6); yield; } a.express('happy', 4); a.hearts(3); yield* a.wait(3.5); });
       void s.play(s.actor('first'), function* (a) { yield* a.walkTo(NEST.x - 138, NEST.y + 32, { run: 0.6 }); yield* a.pose('sit', { sec: 0.4 }); a.express('curious', 6); while (!yay) { a.lookAt(NEST.x, NEST.y - 20, 0.6); yield; } a.express('happy', 4); yield* a.react('hop'); a.hearts(2); yield* a.wait(2); });
-      s.frame(NEST.x - 14, NEST.y - 38, 280, 260, 1.8); await s.pause(3.4); if (s.over) return; for (const b of babies) { b.panda.react('squeak'); sfx('heartbeat'); } await s.pause(1.2);
+      s.frame(NEST.x - 14, NEST.y - 40, 196, 190, 1.8); await s.pause(3.4); if (s.over) return; for (const b of babies) { b.panda.react('squeak'); sfx('heartbeat'); } await s.pause(1.2);
       for (const b of babies) { shut.delete(b.panda); b.panda.blink = 0; const h = b.head; s.w.fx.burst('spark', h.x, h.y - 8, { n: 5, k: 0.5, spread: 50 }); sfx('found'); await s.pause(0.7); } yay = true; s.cheer(); await s.pause(3.6);
     } finally { off(); }
   },
@@ -60,7 +65,7 @@ const SCENES: Record<MilestoneId, (s: Stage) => Promise<void>> = {
   },
   'first-child': (s) => taller(s, ['first']), 'first-grown': (s) => taller(s, ['first']), 'twins-child': (s) => taller(s, ['gom', 'hu']),
   async 'first-steps'(s) { // 넘어져도 다시, 엄마 품까지
-    let yay = false, home = 0; const mom = s.actor('mom'), to = CENTER + 96; s.frame(CENTER + 4, 672, 430, 380);
+    let yay = false, home = 0; const mom = s.actor('mom'), to = CENTER + 96; s.frame(CENTER + 4, 672, 430, 380); watch(s, ['dad'], CENTER - 20, 630, 96, () => yay); aside(s, ['gom', 'hu'], CENTER + 10, () => yay);
     void s.play(mom, function* (a) { yield* a.walkTo(to + 56, 676, { run: 0.6 }); yield* a.pose('reach', { sec: 0.4 }); a.express('happy', 30); while (!yay) { a.lookAt(CENTER, 740, 0.6); yield; } a.hearts(5); yield* a.pose('cheer', { sec: 0.4 }); yield* a.wait(2.4); yield* a.pose('sit', { sec: 0.4 }); a.express('tender', 3); yield* a.wait(1); });
     const step = (id: PandaId, x: number, y: number, late: number) => s.play(s.actor(id), function* (a) {
       a.x = x; a.y = y; a.dir = 1; yield* a.pose('sit', { sec: 0.3 }); a.lookAt(to, 640, 2); yield* a.wait(1 + late); if (id === 'gom') { a.express('shy', 2); a.say('question', 1.3); yield* a.wait(1.3); a.hush(); } a.express('cheery', 6); const mid = x + (to - x) * (id === 'hu' ? 0.45 : 0.6); yield* a.walkTo(mid, y); a.express('surprised', 0.9); a.panda.S.jelly.d += 1.6; sfx('bounce'); yield* a.pose('sit', { sec: 0.22 }); yield* a.wait(0.9); a.express('cheery', 6); yield* a.walkTo(to - (id === 'hu' ? 14 : 100), y); yield* a.pose('sit', { sec: 0.35 }); a.express('happy', 6); if (++home > 1 || !s.actor('gom')) { yay = true; s.cheer(); } yield* a.until(() => yay, 9); yield* a.pose('cheer', { sec: 0.3 }); a.hearts(3); yield* a.wait(2.4); yield* a.pose('sit', { sec: 0.4 });
@@ -69,10 +74,11 @@ const SCENES: Record<MilestoneId, (s: Stage) => Promise<void>> = {
 };
 /** 키 재기: 어제 자리에서 오늘 자리로 눈금이 쑥 */
 async function taller(s: Stage, ids: PandaId[]) {
-  let yay = false; const x = CENTER, y = 742, ruler = s.prop(new Ruler(x, y - 26)), list = ids.map((id) => s.actor(id)).filter((a): a is Actor => !!a), side = (i: number) => (list.length > 1 ? (i ? 1 : -1) * 84 : -78); watch(s, ['mom', 'dad'].filter((id) => !ids.includes(id as PandaId)) as PandaId[], x, 640, 178, () => yay); s.frame(x, 660, 410, 390);
-  await Promise.all(list.map((a, i) => s.play(a, function* (q) { yield* q.walkTo(x + side(i), y, { run: 0.4 }); yield* q.pose('sit', { sec: 0.4 }); q.lookAt(x, y - 200, 2); yield* q.wait(0.6); yield* q.pose('stretch', { sec: 0.5 }); const top = y - q.headTop.y; ruler.from ||= top * 0.8; ruler.to = Math.max(ruler.to, top); yield* q.wait(1.6); yield* q.pose('sit', { sec: 0.4 }); if (!yay) { yay = true; s.cheer(); } q.express('happy', 5); yield* q.pose('cheer', { sec: 0.3 }); q.hearts(4); yield* q.wait(2.6); yield* q.pose('sit', { sec: 0.4 }); yield* q.wait(0.4); })));
+  let yay = false; const x = CENTER, y = 762, list = ids.map((id) => s.actor(id)).filter((a): a is Actor => !!a), two = list.length > 1, wide = list[0]?.width ?? 120, tall = Math.max(...list.map((a) => a.y - a.headTop.y)) * 1.1, side = (i: number) => (two ? (i ? 1 : -1) * (wide * 0.5 + 24) : -10), ruler = s.prop(new Ruler(two ? x : x - 10 + wide * 0.5 + 16, y - 20, (tall * 1.3) / 220));
+  watch(s, (['mom', 'dad'] as PandaId[]).filter((id) => !ids.includes(id)), x, 640, 184, () => yay); aside(s, ids, x, () => yay); s.frame(x, 652, 420, 400);
+  await Promise.all(list.map((a, i) => s.play(a, function* (q) { yield* q.walkTo(x + side(i), y, { run: 0.4 }); yield* q.pose('sit', { sec: 0.4 }); q.lookAt(ruler.x, y - 200, 2); yield* q.wait(0.6); yield* q.pose('stretch', { sec: 0.5 }); const top = ruler.y - q.headTop.y; ruler.from ||= top * 0.72; ruler.to = Math.max(ruler.to, top); yield* q.wait(1.6); yield* q.pose('sit', { sec: 0.4 }); if (!yay) { yay = true; s.cheer(); } q.express('happy', 5); yield* q.pose('cheer', { sec: 0.3 }); q.hearts(4); yield* q.wait(2.6); yield* q.pose('sit', { sec: 0.4 }); yield* q.wait(0.4); })));
 }
-class Ruler implements Entity { gone = false; from = 0; to = 0; private v = 0; private t = 0; constructor(public x: number, public y: number) {} update(dt: number) { this.t += dt; if (this.to) this.v += ((this.to - (this.v || this.from)) * Math.min(1, dt * 2.2)); if (!this.v) this.v = this.from; } draw(g: CanvasRenderingContext2D) { g.save(); g.globalAlpha = Math.min(1, this.t * 2); prop(g, 'day-ruler', this.x, this.y); if (this.v) { g.translate(this.x, this.y - this.v); brush(g, 'day-mark', () => ellipse(0, 0, 26, 5), [236, 116, 98], { line: 0.3 }); } g.restore(); } }
+class Ruler implements Entity { gone = false; from = 0; to = 0; private v = 0; private t = 0; constructor(public x: number, public y: number, private k: number) {} update(dt: number) { this.t += dt; if (this.to) this.v += ((this.to - (this.v || this.from)) * Math.min(1, dt * 2.2)); if (!this.v) this.v = this.from; } draw(g: CanvasRenderingContext2D) { g.save(); g.globalAlpha = Math.min(1, this.t * 2); prop(g, 'day-ruler', this.x, this.y, this.k); if (this.v) { g.translate(this.x, this.y - this.v); brush(g, 'day-mark', () => ellipse(0, 0, 26, 5), [236, 116, 98], { line: 0.3 }); } g.restore(); } }
 class Stick implements Entity { gone = false; private vy = -40; private a = 0.4; private floor: number; constructor(public x: number, public y: number) { this.floor = y + 74; } get sortY() { return this.floor + 6; } update(dt: number) { this.vy += 900 * dt; this.y += this.vy * dt; if (this.y > this.floor) { this.y = this.floor; if (this.vy > 60) sfx('step'); this.vy *= -0.35; } else this.a += dt * 3; } draw(g: CanvasRenderingContext2D) { prop(g, 'bamboo', this.x - 22 * Math.cos(this.a), this.y - 34, 0.75, this.a * 0.6); } }
 
 /** 갓 태어난 쌍둥이 머리 위의 이름표 */

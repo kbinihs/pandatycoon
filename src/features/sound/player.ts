@@ -8,7 +8,7 @@ const noises = new WeakMap<BaseAudioContext, AudioBuffer>();
 function noise(ctx: BaseAudioContext) { let b = noises.get(ctx); if (!b) { b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = b.getChannelData(0); let s = 7; for (let i = 0; i < d.length; i++) { s = (s * 16807) % 2147483647; d[i] = (s / 2147483647) * 2 - 1; } noises.set(ctx, b); } return b; }
 function voice(ctx: BaseAudioContext, out: AudioNode, v: Voice, at: number, pitch: number, gain: number) {
   const t0 = at + (v.t ?? 0), t1 = t0 + v.d, a = Math.min(v.a ?? 0.006, v.d * 0.6), env = ctx.createGain(), g = env.gain; let src: AudioScheduledSourceNode, tone: AudioParam;
-  g.setValueAtTime(0.0001, t0); g.linearRampToValueAtTime(v.g * gain, t0 + a); g.exponentialRampToValueAtTime(0.0008, t1 - 0.012); g.linearRampToValueAtTime(0, t1); // 끝을 0으로 내려 톡 튀는 잡음을 막는다
+  g.setValueAtTime(0.0001, t0); g.linearRampToValueAtTime(v.g * gain * (v.w === 'noise' ? 2.4 : 1), t0 + a); /* 거른 바람 소리는 힘이 많이 빠진다 */ g.exponentialRampToValueAtTime(0.0008, t1 - 0.012); g.linearRampToValueAtTime(0, t1); // 끝을 0으로 내려 톡 튀는 잡음을 막는다
   if (v.w === 'noise') { const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(); n.buffer = noise(ctx); n.loop = true; f.type = 'bandpass'; f.Q.value = v.q ?? 1; tone = f.frequency; n.connect(f).connect(env); src = n; }
   else { const o = ctx.createOscillator(); o.type = v.w; tone = o.frequency; o.connect(env); src = o; }
   tone.setValueAtTime(v.f * pitch, t0); if (v.to) tone.exponentialRampToValueAtTime(v.to * pitch, t1);
