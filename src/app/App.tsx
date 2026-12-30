@@ -34,7 +34,8 @@ function Overlays() { const r = useRegistry(); return <>{r.overlays.map((o) => <
 // ---------- 위쪽 ----------
 function TopBar({ onMenu }: { onMenu(): void }) {
   const r = useRegistry(), g = useGame(), at = (side: string) => r.hud.filter((h) => h.side === side).map((h) => <h.view key={h.id} />);
-  return <header class="top"><div class="left"><HoldButton onHold={onMenu} /><h1>{g.state.keeper}의 판다 마을</h1>{at('left')}</div><div class="center">{at('center')}</div><div class="right">{at('right')}</div></header>;
+  const bar = useRef<HTMLElement>(null); useEffect(() => { const el = bar.current!, side = (q: string) => (el.querySelector(q) ?? el).getBoundingClientRect(), tell = () => { village.world.camera.inset = { top: el.offsetTop, gap: (side('h1').right + side('.center > *').left) / 2 }; }; tell(); const o = new ResizeObserver(tell); for (const e of [el, ...el.querySelectorAll('h1, .center > *')]) o.observe(e); return () => o.disconnect(); }, []); // 달이 위쪽 표시를 피해 뜨게
+  return <header class="top" ref={bar}><div class="left"><HoldButton onHold={onMenu} /><h1>{g.state.keeper}의 판다 마을</h1>{at('left')}</div><div class="center">{at('center')}</div><div class="right">{at('right')}</div></header>;
 }
 /** 아이가 실수로 열지 않게 길게 눌러야 열리는 버튼 */
 function HoldButton({ onHold }: { onHold(): void }) {

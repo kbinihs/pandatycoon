@@ -6,7 +6,7 @@ import { Feeder, tasteOf, tried } from './feed';
 import { near } from './place';
 import './food.css';
 
-let feeder: Feeder | null = null, picked: FoodId = 'bamboo', hinted = false;
+let feeder: Feeder | null = null, picked: FoodId = 'apple', hinted = false;
 
 function Basket() {
   const [now, setNow] = useState(picked), [drag, setDrag] = useState<FoodId | null>(null), ghost = useRef<HTMLDivElement>(null), at = useRef({ x0: 0, y0: 0, on: false, id: -1 });

@@ -4,7 +4,7 @@ import { foodIcon, hold, type Held } from './art';
 import { Dropped, toss } from './drop';
 import { fumble, glide, heldSize, sfx, sniff, STYLE, type Meal } from './eat';
 import { Nursery } from './nurse';
-import { frontLine, inView, makeWay, stepAside } from './place';
+import { frontLine, inView, makeWay, roomy, stepAside } from './place';
 import { answer, eat, isFull, type Tummy } from './rules';
 
 export const save = defineSlice('food', { initial: () => ({ tummy: {} as Partial<Record<PandaId, Tummy>>, /** 먹어 본 것과 횟수 */ tried: {} as Partial<Record<PandaId, Partial<Record<FoodId, number>>>> }) });
@@ -42,7 +42,7 @@ export class Feeder {
 
   /** 먹이가 닿을 자리로 나온다. 쟁반이나 앞의 판다에 가리면 앞줄로 */
   private seat(a: Actor): Spot | null {
-    const w = this.w, line = frontLine(w), lies = a.panda.can('eat-belly') && a.role === 'dad', head = 305 * a.panda.scale * a.k, feet = 190 * a.panda.scale * a.k, x = lies ? inView(w, a.x, a.dir < 0 ? head : feet, a.dir < 0 ? feet : head) : inView(w, a.x, a.width / 2), hid = w.others(a).some((o) => o.y > a.y && o.y - a.y < 130 && Math.abs(o.x - a.x) < (o.width + a.width) * 0.3), y = hid ? line : Math.min(a.y, line);
+    const w = this.w, line = frontLine(w), lies = a.panda.can('eat-belly') && a.role === 'dad', head = 305 * a.panda.scale * a.k, feet = 190 * a.panda.scale * a.k, x = lies ? [inView(w, a.x, head, feet), inView(w, a.x, feet, head)].sort((p, q) => Math.abs(p - a.x) - Math.abs(q - a.x))[0] : inView(w, a.x, a.width / 2), hid = w.others(a).some((o) => o.y > a.y && o.y - a.y < 130 && Math.abs(o.x - a.x) < (o.width + a.width) * 0.3), y = hid ? line : Math.min(a.y, line);
     return Math.hypot(x - a.x, y - a.y) < 16 ? null : { x, y };
   }
   private *meal(a: Actor, f: FoodId, from: Spot): Script {
@@ -67,6 +67,7 @@ export class Feeder {
     if (say === 'drop') { yield* this.slip(a, m); return; } if (say === 'refuse') { yield* this.nope(a, m); return; }
     if (taste === 0) { a.express('curious', 1.2); m.bite = 0.4; yield* a.pose(a.id === 'gom' ? 'sit' : 'eat-one', { sec: 0.35 }); a.panda.lookAt(-1, 0, 0.6); yield* a.wait(0.6); a.panda.lookAt(1, 0, 0.6); yield* a.wait(0.6); } // 누가 보나 두리번
     const q: Meal = { a, w, m, taste, bitten: false, savor: () => { if (taste === 2) { a.express('bliss', 2.2); const h = a.head; w.fx.burst('star', h.x, h.y - h.r * 0.5, { n: 5, k: 0.75, spread: h.r * 2.4, rise: 50, stagger: 0.05 }); sfx('found', a); } else if (taste === 1) a.express('happy', 1); else a.express('composed', 1.4); } };
+    if (a.role === 'dad') a.dir = roomy(w, a); // 걸어오며 바뀐 방향 그대로 누우면 머리가 화면 밖으로 나간다
     if (a.role === 'dad') stepAside(w, a, a.x - (a.dir < 0 ? 200 : 140), a.x + (a.dir < 0 ? 140 : 200)); let over = false; try { yield* STYLE[a.id](q); over = true; } finally { if (q.bitten) { this.finish(a, m.food, taste); if (!over) a.panda.held = null; } }
     yield* a.pose('sit', { sec: 0.4 }); yield* this.thanks(a, taste);
   }
@@ -95,7 +96,7 @@ export class Feeder {
   private call(d: Dropped) {
     d.wait = 2.5; const w = this.w, want = (a: Actor) => tasteOf(a.id, d.food) * 0.7 + a.temper.bold * 0.6 + a.temper.hungry * 0.4 - a.distance(d) / 500;
     const l = w.actors.filter((a) => a.around && !a.asleep && !a.attending && !d.no.has(a.id) && a.brain.free(PRIO.asked) && !a.panda.babies.length && a.distance(d) < FEED.smell && !this.full(a, d.food) && !(d.food === 'bamboo' && !game.can(a.id, 'bamboo')) && tasteOf(a.id, d.food) > 0).sort((p, q) => want(q) - want(p)), a = l[0]; if (!a) return;
-    d.taken = true; const self = this; void a.brain.perform('eat:' + d.food, function* () {
+    d.taken = true; w.touched(a); const self = this; void a.brain.perform('eat:' + d.food, function* () {
       const m = hold(d.food); m.level = Math.min(2, d.level); let got = false; try { a.panda.perk(); a.lookAt(d.x, d.y, 1.4); a.say(foodIcon(d.food), 1.4); a.express('surprised', 0.6); yield* a.wait(0.6); yield* a.walkTo(d.x + (a.x < d.x ? -1 : 1) * a.width * 0.3, Math.min(d.y, frontLine(w)), { run: 0.4 + a.temper.bold * 0.6 }); yield* a.pose('sit', { sec: 0.3 }); got = d.gone = true; a.panda.held = m; yield* self.course(a, m, 'eat', false); } finally { if (!got) d.taken = false; a.panda.held = null; }
     }, PRIO.asked);
   }

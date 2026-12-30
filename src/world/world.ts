@@ -18,7 +18,7 @@ import { PRIO, type Script } from '../behavior/brain';
 
 export type TimeOfDay = 'day' | 'dusk' | 'night';
 /** 마을에 잠깐 놓이는 것(공, 응가, 비눗방울 …) */
-export interface Entity { x: number; y: number; draw(ctx: Ctx, w: World): void; update?(dt: number, w: World): void; /** 눌렀을 때. true면 처리했다 */ tap?(w: World): boolean | void; /** 누를 수 있는 반지름 */ r?: number; /** true가 되면 사라진다 */ gone?: boolean; sortY?: number }
+export interface Entity { x: number; y: number; draw(ctx: Ctx, w: World): void; update?(dt: number, w: World): void; /** 눌렀을 때. true면 처리했다 */ tap?(w: World): boolean | void; /** 누를 수 있는 반지름 */ r?: number; /** true가 되면 사라진다 */ gone?: boolean; /** 다른 기능이 알아보는 이름표. 'mess' 치울 것 */ kind?: string; sortY?: number }
 type Hook = (ctx: Ctx, w: World) => void;
 /** 처음 화면에 꼭 있어야 하는 포즈. 나머지는 놀면서 조금씩 굽는다 */
 const EARLY = ['sit', 'walk', 'wave', 'cheer', 'cradle'];
@@ -108,7 +108,8 @@ export class World {
   /** 아이가 만진 판다. 화면 밖으로 걸어 나가면 화면이 따라간다 */
   follow: { a: Actor; t: number; pans: number } | null = null;
   touched(a: Actor) { this.follow = { a, t: SPACE.follow, pans: this.camera.pans }; }
-  private chaseCamera(dt: number) { const f = this.follow; if (!f) return; const busy = f.a.brain.prio >= PRIO.asked; f.t -= busy ? dt * 0.25 : dt; if (f.t <= 0 || f.pans !== this.camera.pans || !this.actors.includes(f.a)) { this.follow = null; return; } if (!f.a.hidden && !this.busy) this.camera.keep(f.a.panda.lying ? f.a.head.x : f.a.x, SPACE.followMargin); }
+  private chaseCamera(dt: number) { const f = this.follow; if (!f) return; const busy = f.a.brain.prio >= PRIO.asked; f.t -= busy ? dt * 0.25 : dt; if (f.t <= 0 || f.pans !== this.camera.pans || !this.actors.includes(f.a)) { this.follow = null; return; } if (f.a.hidden || this.busy) return; const a = f.a; if (!a.panda.lying) { this.camera.keep(a.x, a.x, SPACE.followMargin); return; }
+    const b = a.panda.bodyBox(), h = a.head, l = h.x < a.x, body = a.x + (l ? b.x1 : b.x0) * a.k, face = h.x + (l ? -1.1 : 1.1) * h.r; this.camera.keep(face, body, 8); } // 누우면 머리부터 발끝까지
   /** 가운데 앞쪽(아이와 가까운 곳) */
   frontSpot(): Spot { return { x: this.camera.x + rand(-60, 60), y: GROUND.y1 - 16 }; }
 
@@ -141,7 +142,7 @@ export class World {
     for (const e of this.entities) list.push({ y: e.sortY ?? e.y, draw: () => e.draw(g, this) });
     const half = c.viewW / 2 + 170; for (const a of this.actors) if (!a.hidden && !a.carrier && Math.abs(a.x - c.x) < half) list.push({ y: a.sortY ?? a.y, draw: () => a.draw(g) });
     list.sort((a, b) => a.y - b.y); for (const d of list) d.draw();
-    this.scene.drawFront(g); this.run('over'); this.scene.drawLight(g, this.light, (x, y) => !this.actorAt(x, y)); this.fx.draw(g);
+    this.scene.drawFront(g); this.run('over'); this.scene.drawLight(g, this.light, (x, y) => !this.actorAt(x, y), { ...c.toWorld(c.moon.x, c.moon.y), r: c.moon.r / c.zoom }); this.fx.draw(g);
     for (const a of this.actors) if (a.bubble && !a.hidden && !a.carrier) { const b = a.bubble, h = a.head, top = a.headTop.y, q = (b.spot ??= this.bubbleSpot(a)), d = q.right ? 1 : -1; b.draw(g, h.x + d * (16 + q.side * h.r * 0.78), Math.max(top - 2 + q.side * h.r * 0.5, c.y - (c.h / 2 - 110) / c.zoom + 62), 0.85, q.right); }
     g.setTransform(c.dpr, 0, 0, c.dpr, 0, 0); this.run('screen');
   }

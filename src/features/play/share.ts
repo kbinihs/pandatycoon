@@ -25,7 +25,7 @@ export function sendTo(w: World, item: Placed, who: Actor | null = chosen(w)): A
   if (!item.def.use) return null; const toy = item.def.id as ToyId;
   const a = who ?? w.actors.filter((o) => canPlay(o) && o !== item.user && o.brain.free(PRIO.asked)).map((o) => ({ o, s: errand(playerOf(o), toy, o.distance(item.slot)) })).sort((p, q) => p.s - q.s)[0]?.o ?? null;
   if (!a) { cheerOn(item); return null; } choose(w, null); if (a === item.user) { cheerOn(item); return a; }
-  a.panda.perk(); a.say(item.def.icon, 1.8); sfx('pop', a); void a.brain.perform('ride:' + toy, waitTurn(a, item, w), PRIO.asked); return a;
+  a.panda.perk(); a.say(item.def.icon, 1.8); sfx('pop', a); w.touched(a); void a.brain.perform('ride:' + toy, waitTurn(a, item, w), PRIO.asked); return a;
 }
 /** 타고 있는 판다를 눌렀다: 더 세게! 스스로 타던 판다도 응원받으면 같이 논 것이다(한 번 탈 때 한 번, 신나는 순간이 지났으면 바로) */
 export function cheerOn(item: Placed) {

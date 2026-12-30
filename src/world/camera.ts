@@ -16,6 +16,9 @@ export class Camera {
   private vx = 0; private goalX: number | null = null; private close: { from: Pose; to: Pose; t: number; sec: number; back: boolean } | null = null; private home: Pose | null = null;
   /** 아래쪽 도구 줄·쟁반이 가리는 높이(px). 발이 그 바로 위에 오도록 마을이 부드럽게 오르내린다 */
   floor = VIEW.floorMin; private floorGoal = VIEW.floorMin;
+  /** 위쪽 표시가 시작하는 높이와, 제목과 도장 사이 빈칸의 가운데(px) */ inset = { top: 10, gap: 330 };
+  /** 밤하늘에서 달이 뜨는 화면 자리(px). 제목·도장·잎 개수가 없는 빈 하늘 */
+  get moon() { const { w, h, inset: i } = this; return h > w ? (w < 600 ? { x: 36, y: i.top + 90, r: 21 } : { x: w * 0.2, y: i.top + 128, r: 38 }) : { x: i.gap, y: i.top + (h < 480 ? 24 : 32), r: h < 480 ? 19 : 25 }; }
   /** 도구 줄·쟁반만의 높이(px) */
   bar = 0;
   setFloor(px: number, now = false) { this.bar = px; const tall = this.h > this.w, top = tall && this.w < 600 ? 122 : 64, slack = this.h - top - px - (VIEW.stage + (tall ? 0 : VIEW.house)) * this.base; // 쟁반이 열리면 틈부터 줄여 뒷줄 귀와 지붕이 잘리지 않게 한다
@@ -34,8 +37,8 @@ export class Camera {
   /** 옆으로 부드럽게 옮겨 (x)를 보여 준다 */
   pans = 0;
   panTo(x: number, now = false) { this.pans++; if (now) { this.x = this.limit(x); this.goalX = null; } else this.goalX = this.limit(x); this.vx = 0; }
-  /** (x)가 화면 안쪽에 머물 만큼만 옮긴다 */
-  keep(x: number, margin: number) { if (this.home || !this.pannable) return; const half = Math.max(10, this.viewW / 2 - margin), to = clamp(this.goalX ?? this.x, x - half, x + half); if (Math.abs(to - (this.goalX ?? this.x)) > 1) { this.goalX = this.limit(to); this.vx = 0; } }
+  /** face 부터 other 까지가 화면 안쪽에 머물 만큼만 옮긴다. 다 못 담으면 face 쪽을 보여 준다 */
+  keep(face: number, other: number, margin: number) { if (this.home || !this.pannable) return; const half = Math.max(10, this.viewW / 2 - margin), now = this.goalX ?? this.x, to = clamp(clamp(now, other - half, other + half), face - half, face + half); if (Math.abs(to - (this.goalX ?? this.x)) > 1) { this.goalX = this.limit(to); this.vx = 0; } }
   /** 지금 화면 안에 보이는 곳인지 */
   sees(x: number, margin = 0) { const half = this.viewW / 2; return x > this.x - half + margin && x < this.x + half - margin; }
   /** 가까이 당기기. release 로 돌아온다 */
