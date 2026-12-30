@@ -18,9 +18,16 @@ export function App() {
     {v.stage === 'loading' && <Loading />}
     {v.stage === 'install' && <InstallGuide close={() => v.next()} />}
     {v.stage === 'name' && <NameForm />}
+    {showFps && <Fps />}
     {menu && <Guardian close={() => setMenu(false)} />}
     <div class={`curtain ${v.curtain ? 'down' : ''}`} aria-hidden={!v.curtain}><Icon id="sun" size={96} /><p>{v.curtain}</p></div>
   </>;
+}
+/** ?debug 로 열면 보호자가 기기에서 속도를 읽을 수 있다. 자동 시험에서는 화면을 가리지 않게 숨기고, &fps 를 붙이면 언제나 보인다 */
+const query = new URLSearchParams(location.search), showFps = query.has('fps') || (query.has('debug') && !navigator.webdriver);
+function Fps() {
+  const [t, set] = useState(''); useEffect(() => { const id = setInterval(() => { const P = village.perf, f = P.frames.slice(-120), w = P.work.slice(-120), q = (a: number[], p: number) => [...a].sort((x, y) => x - y)[Math.floor(a.length * p)] ?? 0; if (f.length > 10) set(`1초에 ${Math.round(1000 / q(f, 0.5))}장 · 느릴 때 ${q(f, 0.95).toFixed(0)}ms · 그리기 ${q(w, 0.5).toFixed(1)}ms · 화소 ${village.world.camera.dpr.toFixed(2)} · 첫 화면 ${(P.readyMs / 1000).toFixed(1)}초`); }, 500); return () => clearInterval(id); }, []);
+  return <output class="fps">{t}</output>;
 }
 function Overlays() { const r = useRegistry(); return <>{r.overlays.map((o) => <o.view key={o.id} />)}</>; }
 

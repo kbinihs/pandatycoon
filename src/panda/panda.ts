@@ -198,7 +198,7 @@ export class Panda {
     const V = this.Ev, S = this.S, B = this.B; for (const k of EXPR_KEYS) V[k] = this.E[k].v;
     V.lx += S.lx.v; V.ly += S.ly.v; V.pupil += this.pop * 0.14; if (V.open > 0.6) V.open += this.pop * 0.12; V.ear += this.pop * 0.5;
     const f = this.compose(), p = this.parts.m, k = scale * this.scale, high = B.y + this.hop / this.scale, up = 1 - min(0.35, high / 160);
-    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.imageSmoothingQuality = 'high';
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.imageSmoothingQuality = 'medium';
     if (this.grounded) shadow(ctx, f.shade[0] + p.bodyW * B.roll * 0.8, 1, f.shade[1] * up, f.shade[2] * up, 0.3 * up);
     const jelly = B.sq + clamp(S.jelly.v, -0.12, 0.12), R = p.bodyW * 0.95, T = p.bodyW * 0.66;
     if (B.roll) { ctx.translate(R * B.roll * 0.85, -R); ctx.rotate(B.roll); ctx.translate(0, R); }

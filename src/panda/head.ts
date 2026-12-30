@@ -7,6 +7,12 @@ import type { Panda } from './panda';
 
 const { sin, cos, PI, abs, max, min } = Math;
 
+/** 눈동자 아래쪽의 밤색 빛. 크기 1짜리로 한 번만 그려 두고 늘려 쓴다 */
+let irisArt: HTMLCanvasElement | null = null;
+function iris() {
+  if (irisArt) return irisArt; const S = 64, c = (irisArt = Object.assign(document.createElement('canvas'), { width: S * 2, height: S * 2 })), g = c.getContext('2d')!; g.translate(S, S); g.scale(S, S / 1.08);
+  const gr = g.createRadialGradient(0, 0.75, 0, 0, 0.55, 0.95); gr.addColorStop(0, 'rgba(158,100,72,0.95)'); gr.addColorStop(1, 'rgba(120,70,52,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, 0.92, 1.08 * 0.92, 0, 0, 7); g.fill(); return c;
+}
 function eye(q: Panda, g: Ctx, s: number, E: Expr) {
   const p = q.parts.m, dk: RGB = [40, 28, 29], R = p.eyeR * E.pupil, bl = 1 - q.blink;
   const open = clamp(E.open, 0, 1.15) * bl, sm = clamp(E.smile);
@@ -24,7 +30,7 @@ function eye(q: Panda, g: Ctx, s: number, E: Expr) {
   if (open < 1) { g.beginPath(); g.moveTo(-R * 1.6, top - slope); g.quadraticCurveTo(0, top - (open > 0.95 ? R * 1.2 : R * 0.62 * (1 - max(0, 1 - open / 0.7) * 3.4)), R * 1.6, top + slope); g.lineTo(R * 1.6, R * 2); g.lineTo(-R * 1.6, R * 2); g.closePath(); g.clip(); }
   const rx = R, ry = R * 1.08 * (E.open > 1 ? 1.04 : 1);
   g.fillStyle = css(dk); g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.fill();
-  const gr = g.createRadialGradient(0, R * 0.75, 0, 0, R * 0.55, R * 0.95); gr.addColorStop(0, 'rgba(158,100,72,0.95)'); gr.addColorStop(1, 'rgba(120,70,52,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, rx * 0.92, ry * 0.92, 0, 0, 7); g.fill();
+  g.drawImage(iris(), -rx, -ry, rx * 2, ry * 2);
   const lx = E.lx * R * 0.28, ly = E.ly * R * 0.24, tw = 1 + 0.05 * sin(q.t * 2.1);
   g.fillStyle = 'rgba(255,253,248,0.97)'; g.beginPath(); g.ellipse(-R * 0.30 + lx, -R * 0.36 + ly, R * 0.35 * tw, R * 0.40 * tw, -0.3, 0, 7); g.fill();
   g.fillStyle = 'rgba(255,240,226,0.8)'; g.beginPath(); g.arc(R * 0.36 + lx, R * 0.38 + ly, R * 0.15, 0, 7); g.fill();

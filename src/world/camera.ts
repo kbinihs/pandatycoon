@@ -4,7 +4,7 @@ import { clamp, smooth } from '../panda/paint';
 import { PAINTED, WORLD } from './layout';
 
 /** 위쪽 표시와 아래쪽 도구 줄이 차지하는 높이(px) */
-const barsOf = (w: number, h: number) => (h > w ? (w < 600 ? 230 : 190) : h < 480 ? 90 : 170);
+const barsOf = (w: number, h: number) => (h > w ? (w < 600 ? 230 : 190) : h < 480 ? 112 : 170);
 /** 화면 크기에 맞는 기본 배율 */
 export function baseZoom(w: number, h: number) {
   const units = h > w ? Math.max(300, VIEW.tall + (w - 390) * VIEW.tallPer) : VIEW.wide;
@@ -18,7 +18,8 @@ export class Camera {
   floor = VIEW.floorMin; private floorGoal = VIEW.floorMin;
   /** 도구 줄·쟁반만의 높이(px) */
   bar = 0;
-  setFloor(px: number, now = false) { this.bar = px; const slack = this.h - barsOf(this.w, this.h) - VIEW.stage * this.base; this.floorGoal = clamp(px + VIEW.floorGap + clamp(slack * 0.6, 0, VIEW.floorAir), VIEW.floorMin, Math.max(VIEW.floorMin, this.h * VIEW.floorMax)); if (now) this.floor = this.floorGoal; if (now && !this.home) this.settle(); }
+  setFloor(px: number, now = false) { this.bar = px; const tall = this.h > this.w, top = tall && this.w < 600 ? 122 : 64, slack = this.h - top - px - (VIEW.stage + (tall ? 0 : VIEW.house)) * this.base; // 쟁반이 열리면 틈부터 줄여 뒷줄 귀와 지붕이 잘리지 않게 한다
+    this.floorGoal = clamp(px + VIEW.floorGap + clamp(slack * 0.6, 0, VIEW.floorAir), VIEW.floorMin, Math.max(VIEW.floorMin, this.h * VIEW.floorMax)); if (now) this.floor = this.floorGoal; if (now && !this.home) this.settle(); }
   resize(w: number, h: number, dpr: number) { this.w = w; this.h = h; this.dpr = dpr; this.base = baseZoom(w, h); if (!this.home) { this.zoom = this.base; this.settle(); } else { this.home = null; this.close = null; this.zoom = this.base; this.settle(); } }
   get viewW() { return this.w / this.zoom; }
   /** 옆으로 밀 수 있는지(세로 화면) */

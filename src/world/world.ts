@@ -72,9 +72,11 @@ export class World {
   private drop(a: Actor) { a.brain.stop(); for (const o of this.actors) if (o.panda.babies.includes(a.panda)) { o.brain.stop(); o.panda.babies = o.panda.babies.filter((b) => b !== a.panda); } a.panda.parts.dispose(); this.actors = this.actors.filter((o) => o !== a); }
   private nest: Entity = { ...SPOTS.nest, sortY: SPOTS.nest.y - 30, draw: (g) => { g.save(); g.translate(SPOTS.nest.x, SPOTS.nest.y); puff(g, 0, 4, 120, 20, [112, 124, 92], 0.4); g.scale(1.15, 1.1); brush(g, 'nest', () => ellipse(0, -6, 88, 24), [226, 200, 150], { vol: 0.9, strokes: 1.2, flow: () => 0.1 }); brush(g, 'nest2', () => ellipse(0, -10, 74, 17), COLOR.pink, { line: 0.2, vol: 0.5 }); g.restore(); } };
   /** 화면에 꼭 필요한 포즈를 먼저, 나머지는 나중에. 시간(ms)만큼만 굽는다. 첫 화면 준비가 끝났으면 true */
+  /** 모두 앉은 모습까지는 구워졌는지. 이만큼이면 첫 화면을 보여 줄 수 있다 */
+  get seated() { return this.actors.every((a) => a.panda.ready('sit')); }
   warm(ms: number, all = false): boolean {
     const end = performance.now() + ms; let ok = true; const order = [...this.actors].sort((a, b) => Number(b.id === 'first') - Number(a.id === 'first'));
-    for (const a of order) { const left = end - performance.now(); if (left <= 0) return false; if (!a.panda.warm(left, EARLY)) ok = false; }
+    for (const list of [['sit'], EARLY]) { for (const a of order) { const left = end - performance.now(); if (left <= 0) return false; if (!a.panda.warm(left, list)) ok = false; } if (!ok) return false; }
     if (ok && all) for (const a of order) { const left = end - performance.now(); if (left <= 0) return false; if (!a.panda.warm(left)) return false; }
     return ok;
   }
@@ -88,7 +90,7 @@ export class World {
 
   // ---------- 자리 ----------
   /** 다른 판다나 물건과 겹치지 않는 곳. near 근처를 먼저 찾고, a가 붙임성이 있으면 화면에 보이는 곳을 좋아한다 */
-  freeSpot(a: Actor | null, { near, radius = 260, inView = 0.65 }: { near?: Spot; radius?: number; inView?: number } = {}): Spot {
+  freeSpot(a: Actor | null, { near, radius = 260, inView = 0.78 }: { near?: Spot; radius?: number; inView?: number } = {}): Spot {
     let best: Spot = { x: 640, y: 700 }, top = -1e9; const c = this.camera, half = Math.min(c.viewW / 2, 560), see = Math.random() < inView;
     for (let i = 0; i < 22; i++) {
       const s = near ? { x: near.x + rand(-1, 1) * radius, y: near.y + rand(-0.4, 0.4) * radius } : see && !c.closeUp ? { x: rand(c.x - half + 60, c.x + half - 60), y: rand(GROUND.y0 + 10, GROUND.y1) } : { x: rand(GROUND.x0, GROUND.x1), y: rand(GROUND.y0, GROUND.y1) };
