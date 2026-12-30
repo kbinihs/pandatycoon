@@ -2,7 +2,7 @@
 import { bake, ellipse, lerp, spline } from '../paint';
 import { definePose, defineSitPose, holdArm, place, raised, restArm, sitFrame, type PoseKit } from '../pose';
 import { group, type Frame, type Place } from '../frame';
-import { chewJaw, foodScale, morselOf } from './eat-morsel';
+import { CHEW, chewJaw, foodScale, jawTurn, morselOf } from './eat-morsel';
 
 const { sin, cos, abs, max } = Math;
 /** 머리보다 앞, 손보다 뒤에 끼워 넣는다 */
@@ -30,7 +30,7 @@ definePose({
 definePose({
   id: 'eat-two', view: 'front', lively: true,
   frame(k) {
-    const { t } = k, m = morselOf(k), up = m.bite, s = foodScale(k), g = k.parts.grip[0] + k.p.shX, jaw = chewJaw(k, m, 2.6), H = m.h * s, low = (1 - up) * 34, wob = sin(t * 16) * m.chew;
+    const { t } = k, m = morselOf(k), up = m.bite, s = foodScale(k), g = k.parts.grip[0] + k.p.shX, jaw = chewJaw(k, m, CHEW['eat-two']), H = m.h * s, low = (1 - up) * 34, wob = sin(t * 16) * m.chew;
     const dx = -(g - (m.long ? 15 : 27) * s) + 6, dy = H * 0.86 + low + wob, f = sitFrame(k, { armL: holdArm(dx, dy, 0.05), armR: holdArm(dx, dy + 2, 0.05), hy: up * 2 - m.v * 4, pitch: 0.18 - up * 0.1 - m.v * 0.55, hrot: jaw.x * 0.003, jaw, feet: 0.06 + m.v * 0.12, footL: sin(t * 5) * 0.16 * m.v, footR: sin(t * 5 + 1.6) * 0.16 * m.v });
     return underHands(f, place('held', m.mid, 0, mouthY(k) + H - 3 + low - m.v * 5 + wob, 0, s));
   },
@@ -55,7 +55,7 @@ definePose({
 definePose({
   id: 'eat-cheeks', view: 'front', lively: true, fits: (age) => age < 2.9,
   frame(k) {
-    const { p, t, parts } = k, m = morselOf(k), jaw = chewJaw(k, m, 2.9, 1.5), c = m.v, side = sin(t * 2 * Math.PI * 1.45) * 0.14 * m.chew, bulge = parts.get('bulge', () => bake({ shapes: [parts.fur(spline(ellipse(0, 0, 38, 33)), 3, null, 71)], base: parts.C.white, res: parts.res, vol: 0.5, line: 0.42, seed: 9 }));
+    const { p, t, parts } = k, m = morselOf(k), jaw = chewJaw(k, m, CHEW['eat-cheeks'], 1.5), c = m.v, side = sin(jawTurn(t, CHEW['eat-cheeks']) * Math.PI) * 0.14 * m.chew, bulge = parts.get('bulge', () => bake({ shapes: [parts.fur(spline(ellipse(0, 0, 38, 33)), 3, null, 71)], base: parts.C.white, res: parts.res, vol: 0.5, line: 0.42, seed: 9 }));
     const cheek = (q: number) => place('cheek' + q, bulge, q * (62 + 22 * c), p.headY + 34 + jaw.y * 0.6, q * 0.25, (0.85 + 0.3 * c) * (1 + side * q), 0.95 + 0.3 * c), hand = holdArm(26 + 6 * c, 26 + jaw.y * 0.8, 0.1);
     return sitFrame(k, { armL: hand, armR: hand, mid: [cheek(-1), cheek(1)], jaw: { ...jaw, open: 0 }, hy: abs(sin(t * 9)) * -3 * m.chew, pitch: -0.05, feet: 0.1 + abs(sin(t * 9)) * 0.1 * m.chew });
   },

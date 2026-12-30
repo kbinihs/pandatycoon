@@ -52,7 +52,7 @@ registerFeature({
 - **하루가 넘어가는 순간**(선물, 해질녘, 밤의 일기): 창을 보거나 자리를 고르거나 손이 닿아 있으면 기다리고, 열린 쟁반은 접는다(`day/flow.ts`의 `turn`). 축하할 일이 있는 날은 장면이 끝날 때까지 도구 줄이 나오지 않는다.
 - **오늘 할 일의 준비**: `dayTasks`(`{ day, tasks }`)를 들으면 오늘 남은 도장을 알 수 있다. 그 일에 필요한 것이 마을에 없으면 곧바로 놓는다(예: `clean`이면 치울 것 하나).
 - **기능끼리**: `bus`로만. 새 사건은 자기 파일에서 `declare module '../../game/events' { interface GameEvents { … } }`.
-- **소리**: `bus.emit('sfx', { name })`으로 부탁만 한다. 지금 나오는 이름: tap, pop, purr, found, hug, pat, sleep. 소리 기능이 듣고 `game.state.sound`를 지킨다.
+- **소리**: `bus.emit('sfx', { name })`으로 부탁만 한다. 이름은 `sound/recipes.ts`에 있고, 먹는 소리는 `bite-`·`chew-`·`nibble-`·`swallow-` 뒤에 먹이 이름을 붙인다(`chew-apple`). 귀 없이 살피려면 `node tools/sound.cjs`. 소리 기능이 듣고 `game.state.sound`를 지킨다.
 - **조정값**은 `src/game/tuning.ts`, 화면 문장은 짧은 한 문장. 이름 뒤 조사는 `josa(이름, '이/가')`.
 
 ## 확인
