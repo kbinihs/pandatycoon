@@ -95,6 +95,8 @@ export class Actor {
       }
     } finally { this.goal = null; p.hop = 0; p.S.run.t = 0; }
   }
+  /** 눕거나 구르기 전에 옆에 자리가 없으면 넓은 데로 옮긴다 */
+  *makeRoom(need = 215): Script { if (!this.canWalk || !this.world.others(this).some((o) => Math.abs(o.x - this.x) < need && Math.abs(o.y - this.y) < 70)) return; const s = this.world.freeSpot(this, { near: this, radius: 330 }); yield* this.walkTo(s.x, s.y); }
   /** 가서 앉는다 */
   *goSit(x: number, y: number, o: { run?: number; gap?: number } = {}): Script { yield* this.walkTo(x, y, o); yield* this.pose('sit'); }
 }

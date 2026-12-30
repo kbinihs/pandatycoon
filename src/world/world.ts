@@ -30,6 +30,8 @@ export class World {
   private hooks: { at: 'under' | 'over' | 'screen'; fn: Hook }[] = []; private ticks = new Set<(dt: number) => void>();
   /** 가까이 보기 같은 연출 중에는 마을의 판다들이 손길을 받지 않는다 */
   busy = false;
+  /** 화면 전체를 덮는 연출 중이면 마을은 그리지 않는다(움직임은 계속) */
+  covered = false;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d', { alpha: false })!; this.pointer = new Pointer(canvas, this);
@@ -121,6 +123,7 @@ export class World {
     for (const e of [...this.entities]) e.update?.(dt, this); if (this.entities.some((e) => e.gone)) this.entities = this.entities.filter((e) => !e.gone); this.fx.update(dt);
   }
   draw() {
+    if (this.covered) { this.ctx.setTransform(this.camera.dpr, 0, 0, this.camera.dpr, 0, 0); this.run('screen'); return; }
     const g = this.ctx, c = this.camera; c.apply(g); this.scene.drawBack(g, this.light, this.t); this.run('under');
     const list: { y: number; draw(): void }[] = [{ y: Scene.HOUSE.y, draw: () => this.scene.drawHouse(g) }, { y: SPOTS.dining.y, draw: () => this.scene.drawDining(g) }];
     for (const p of this.placed.values()) { const at = (fn?: (ctx: Ctx, i: Placed) => void) => () => { if (!fn) return; g.save(); g.translate(p.slot.x, p.slot.y); g.scale(p.slot.k, p.slot.k); fn.call(p.def, g, p); g.restore(); }; list.push({ y: p.slot.y, draw: at(p.def.draw) }); if (p.def.drawFront) list.push({ y: p.slot.y + 1, draw: at(p.def.drawFront) }); }

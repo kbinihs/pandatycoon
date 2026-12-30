@@ -1,0 +1,91 @@
+// hug.ts — 안아 주기. 마을이 흐려지고 판다가 가까이 와서 품에 안긴다. 토닥이고 쓰다듬을 수 있다.
+import { bus, clamp, HAND, lerp, prop, smooth, ui, type Actor, type Ctx, type Touch, type World } from '../../kit';
+import type { Panda } from '../../panda/panda';
+import type { Parts } from '../../panda/parts';
+import { holdingArm, pettingHand } from './arms';
+import { petResponse, petSpot } from './touch';
+import { StrokeMeter } from './stroke';
+
+type Phase = 'open' | 'hold' | 'close';
+interface Fine { a: Actor; twin: Panda; poses: string[]; ready: boolean }
+const canvas = () => document.createElement('canvas');
+export class Hug {
+  actor: Actor | null = null; phase: Phase = 'open'; asleep = false;
+  private u = 0; private t = 0; private pats = 0; private told = false; private meter = new StrokeMeter(); private fine: Fine | null = null; private plain: { parts: Parts; poses: string[] } | null = null;
+  private from = { x: 0, y: 0, k: 1 }; private veil = canvas(); private unhush: (() => void) | null = null;
+  /** 오른손이 있는 곳(판다 기준 화면 px). 만지는 동안 손가락을 따라간다 */
+  private hand = { x: 0, y: 0, on: 0, down: 0 }; private lx = 0; private ly = 0; private rub = false;
+  constructor(private w: World, private changed: () => void) {
+    w.onTick((dt) => this.tick(dt)); w.onDraw('screen', (g) => this.draw(g));
+    w.pointer.add({ id: 'hug', priority: 200, down: (t) => { if (!this.actor) return false; this.lx = t.sx; this.ly = t.sy; this.rub = false; this.reach(t); return true; }, move: (t) => this.stroke(t), up: (t, _w, tap) => { if (tap || !this.rub) this.pat(t); } });
+  }
+  // ---------- 가까이서 봐도 고운 그림 준비 ----------
+  /** 안아 줄 것 같은 판다를 미리 곱게 굽기 시작한다 */
+  prepare(a: Actor) {
+    if (this.actor || (this.fine?.a === a && this.fine.twin.age === a.age)) return; this.fine?.twin.parts.dispose(); const p = a.panda, poses = a.newborn ? ['newborn'] : ['sit', this.poseOf(a)], place = this.place(a);
+    this.fine = { a, twin: p.twin(Math.min(2.6, place.k * p.scale * this.w.camera.dpr)), poses, ready: false };
+  }
+  private poseOf(a: Actor) { return a.age < 1.5 ? 'held' : 'hug'; }
+  /** 품에 안겼을 때의 자리와 크기(화면 px) */
+  private place(a: Actor) {
+    const { w, h } = this.w.camera, p = a.panda, m = p.parts.m, k0 = p.scale; if (a.newborn) { const k = Math.min(w * 0.62, h * 0.6, 460) / (220 * k0); return { x: w / 2, y: h * 0.64, k }; }
+    const tall = (-m.headY + 112) * k0, wide = Math.max(250, m.bodyW * 2.1) * k0, big = a.age >= 1.5, k = Math.min((h * (big ? 0.9 : 0.64)) / tall, (Math.min(w, 760) * (big ? 1.3 : 0.86)) / wide); return { x: w / 2, y: big ? h * 1.01 : Math.min(h * 0.83, h * 0.5 + tall * k * 0.55), k };
+  }
+  // ---------- 안고 내리기 ----------
+  start(a: Actor) {
+    if (this.actor || this.w.busy || a.carrier) return; const w = this.w; a.brain.stop(); a.panda.stopReaction(); a.hush(); this.prepare(a); const c = w.camera, s = c.toScreen(a.x, a.y - a.lift); this.from = { x: s.x, y: s.y, k: a.k * c.zoom };
+    this.asleep = a.asleep && a.age < 2; this.snapshot(a); this.actor = a; this.phase = 'open'; this.u = this.t = this.pats = 0; this.told = false; this.meter.reset(); this.hand.on = 0; w.busy = true; a.hidden = true; if (!this.asleep) a.express('surprised', 0.7); a.panda.steady = true; a.panda.grounded = false;
+    a.panda.to(this.poseOf(a), { sec: 0.7 }); this.unhush = ui.hush(); bus.emit('sfx', { name: 'hug', panda: a.id }); this.changed();
+  }
+  stop() { const a = this.actor; if (!a || this.phase !== 'hold') return; this.phase = 'close'; this.tell(); if (!this.asleep) { a.panda.to('sit', { sec: 0.6 }); a.express('happy', 2.6); } this.changed(); }
+  private tell() { if (this.told || !this.actor) return; this.told = true; bus.emit('hugged', { panda: this.actor.id }); }
+  private finish() {
+    const a = this.actor!, w = this.w; if (this.plain) { a.panda.swapParts(this.plain.parts, this.plain.poses).dispose(); this.plain = null; this.fine = null; }
+    a.hidden = false; a.panda.steady = false; a.panda.grounded = true; a.panda.mood = a.panda.dna.mood; a.panda.clearExpress(); w.busy = false; w.covered = false; this.actor = null; this.unhush?.(); this.unhush = null; const nap = this.asleep;
+    if (!a.newborn) void a.brain.perform('afterhug', function* (q) { if (nap) { yield* q.pose('sleep', { sec: 0.7 }); q.say('zzz', 3); yield* q.wait(16); q.express('sleepy', 1.4); yield* q.pose('sit', { sec: 0.9 }); yield* q.wait(1); } else { yield* q.pose('sit', { sec: 0.4 }); q.express('happy', 2.4); q.hearts(3); q.panda.lookAt(0, 0.1, 3); yield* q.wait(1); q.panda.pat(1); yield* q.wait(2); } }, 1);
+    else a.panda.react('squeak'); this.changed();
+  }
+  /** 지금 마을을 작게 찍어 흐릿한 배경으로 쓴다 */
+  private snapshot(a: Actor) { a.hidden = true; const w = this.w; w.draw(); const s = canvas(), b = w.canvas; s.width = Math.max(8, Math.round(b.width / 26)); s.height = Math.max(8, Math.round(b.height / 26)); const q = s.getContext('2d')!; q.imageSmoothingQuality = 'high'; q.drawImage(b, 0, 0, s.width, s.height); const v = this.veil; v.width = s.width * 5; v.height = s.height * 5; const g = v.getContext('2d')!; g.imageSmoothingQuality = 'high'; for (const [x, y, o] of [[0, 0, 1], [3, 0, 0.5], [-3, 0, 0.34], [0, 3, 0.25], [0, -3, 0.2]]) { g.globalAlpha = o; g.drawImage(s, x, y, v.width, v.height); } }
+  // ---------- 손길 ----------
+  private reach(t: Touch) { this.hand.x = t.sx; this.hand.y = t.sy; this.hand.on = 2.2; }
+  private local(t: Touch) { const p = this.place(this.actor!); return { x: (t.sx - p.x) / p.k, y: (t.sy - p.y) / p.k }; }
+  private stroke(t: Touch) {
+    const a = this.actor; if (!a) return; const d = Math.hypot(t.sx - this.lx, t.sy - this.ly); this.lx = t.sx; this.ly = t.sy; this.reach(t); if (t.moved < HAND.rubStart) return; this.rub = true; const q = this.local(t), zone = a.newborn ? 'back' : a.panda.hit(q.x, q.y, 30); if (!zone) return;
+    const h = a.panda.headPoint(), fav = zone === petSpot(a); a.panda.stroke(clamp((q.x - h.x) / 90, -1, 1), clamp((q.y - h.y) / 90, -1, 1), zone === 'belly'); const r = this.meter.add(Math.min(d, 60), fav);
+    if (this.asleep) { if (r.heart) this.hearts(1); if (r.petted) bus.emit('petted', { panda: a.id, zone, favorite: fav }); return; } petResponse(a, zone, r, fav, (n) => this.hearts(n));
+  }
+  private pat(t: Touch) {
+    const a = this.actor; if (!a || this.phase !== 'hold') return; this.reach(t); this.hand.down = 1; a.panda.pat(a.age < 1.5 ? 1 : 0.7); this.pats++; bus.emit('sfx', { name: 'pat', panda: a.id }); if (this.pats % 2 === 0) this.hearts(1);
+    if (this.asleep || a.newborn) { if (a.newborn && this.pats % 3 === 1) a.panda.react('squeak'); return; }
+    const left = HAND.patsToSleep - this.pats; if (a.age < 2 && left <= 0) { this.asleep = true; a.express('asleep', 1e6); a.panda.mood = 'asleep'; bus.emit('sfx', { name: 'sleep', panda: a.id }); this.changed(); } else a.express(a.age < 2 ? (left < 2 ? 'sleepy' : left < 4 ? 'yawn' : this.pats % 2 ? 'soothed' : 'happy') : (['tender', 'bliss', 'soothed'] as const)[this.pats % 3], a.age < 2 && left < 4 ? 2.4 : 1.8);
+  }
+  private bits: { x: number; y: number; t: number; k: number; s: number; id: string }[] = [];
+  private hearts(n: number) { const h = this.hand, { w } = this.w.camera, u = clamp(w / 600, 0.75, 1.3); for (let i = 0; i < n; i++) this.bits.push({ x: h.x + (Math.random() - 0.5) * 90 * u, y: h.y - 30 * u, t: -i * 0.14, k: (1 + Math.random() * 0.6) * u, s: Math.random() * 6, id: 'heart' }); }
+  // ---------- 매 장면 ----------
+  private tick(dt: number) {
+    const f = this.fine; if (f && !f.ready && !this.plain) { f.ready = f.twin.warm(this.actor ? 9 : 4, f.poses); if (!this.actor && f.a.age !== f.twin.age) { this.fine = null; f.twin.parts.dispose(); } }
+    const a = this.actor; for (const b of this.bits) b.t += dt; this.bits = this.bits.filter((b) => b.t < 1.6); if (!a) return; this.t += dt; a.attend(0.4); this.meter.idle(dt);
+    if (f?.ready && !this.plain) { this.plain = { parts: a.panda.parts, poses: a.panda.warmedPoses }; a.panda.swapParts(f.twin.parts, f.poses); if (!a.newborn) a.panda.to(this.phase === 'close' && !this.asleep ? 'sit' : this.poseOf(a), { sec: 0.5 }); }
+    if (this.phase === 'open') { this.u = Math.min(1, this.u + dt / 0.85); if (this.u === 1) { this.phase = 'hold'; if (this.asleep) { a.panda.mood = 'asleep'; a.express('asleep', 1e6); } else a.express(a.age < 1.5 ? 'happy' : 'tender', 2.6); this.hand.x = this.w.camera.w / 2; this.hand.y = this.w.camera.h * 0.27; this.hearts(3); this.changed(); } }
+    else if (this.phase === 'close') { this.u -= dt / 0.65; if (this.u <= 0) this.finish(); return; }
+    if (this.phase === 'hold' && this.t > 0.85 + HAND.huggedAt) this.tell(); this.w.covered = this.phase === 'hold';
+    this.hand.on -= dt; this.hand.down *= Math.exp(-dt * 7); if (this.asleep && Math.random() < dt * 0.5) { const p = this.place(a), h = a.panda.headPoint(); this.bits.push({ x: p.x + (h.x + h.r * 0.8) * p.k, y: p.y + (h.y - h.r * 0.7) * p.k, t: 0, k: 1.5, s: 0, id: 'zzz' }); }
+  }
+  private draw(g: Ctx) {
+    const a = this.actor; if (!a) return; const { w, h, dpr } = this.w.camera, e = smooth(0, 1, this.u), to = this.place(a), f = this.from, breath = Math.sin(this.t * 1.6), sway = Math.sin(this.t * 1.15) * e, small = a.age < 1.5;
+    g.globalAlpha = e; const z = 1.04 + e * 0.12; g.drawImage(this.veil, (w - w * z) / 2, (h - h * z) / 2, w * z, h * z); const v = g.createRadialGradient(w / 2, h * 0.5, 0, w / 2, h * 0.5, Math.hypot(w, h) * 0.6); v.addColorStop(0, 'rgba(255,250,234,.72)'); v.addColorStop(1, 'rgba(255,238,214,.28)'); g.fillStyle = v; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+    const k = lerp(f.k, to.k, e), x = lerp(f.x, to.x, e), y = lerp(f.y, to.y, e) - Math.sin(this.u * Math.PI) * h * 0.04 + breath * 2.4 * e; g.save(); g.translate(x, y); g.rotate(sway * (small ? 0.05 : 0.022)); g.translate(sway * (small ? w * 0.012 : 0), 0); a.panda.draw(g, 0, 0, k); this.arms(g, a, k, e, w, h, x, y, dpr); g.restore();
+    for (const b of this.bits) if (b.t > 0) { const u = b.t / 1.6; g.globalAlpha = Math.min(1, (1 - u) * 2.2); prop(g, b.id, b.x + Math.sin(b.t * 3 + b.s) * 12, b.y - u * h * 0.17, b.k * Math.min(1, b.t * 6), Math.sin(b.t * 2 + b.s) * 0.2, 3, b.t); } g.globalAlpha = 1;
+  }
+  /** 판다 좌표(발밑이 원점, 화면 px)에서 두 팔을 그린다 */
+  private arms(g: Ctx, a: Actor, k: number, e: number, w: number, h: number, x: number, y: number, dpr: number) {
+    const m = a.panda.parts.m, s = a.panda.scale * k, W = Math.min(w, 760), small = a.age < 1.5, thick = clamp(W / 390, 1, 1.75) * 0.86, rise = (1 - e) * h * 0.45, draw = (q: Ctx, id: string) => prop(q, id, 0, 0, 1, 0, Math.min(3, thick * dpr)), breath = Math.sin(this.t * 1.6) * 3;
+    const on = smooth(0, 0.35, this.hand.on) * (this.phase === 'hold' ? 1 : 0), q = (this.reachU += (on - this.reachU) * 0.2);
+    // 왼팔은 엉덩이를 받치고 오른팔은 옆구리를 감싼다. 만질 때는 오른손이 손끝으로 온다
+    const [lx, ly, lr, rx, ry, rr] = a.newborn ? [-0.3 * m.bodyW * s - 40 * thick, 30 * s, 0.02, 74 * s, 34 * s, 0.05] : small ? [-m.bodyW * 0.5 * s, -m.bodyH * 0.02 * s, -0.06, m.bodyW * 0.62 * s, -m.bodyH * 0.13 * s, 0.06] : [-m.bodyW * 0.74 * s, -m.bodyH * 0.16 * s, 0.3, m.bodyW * 0.76 * s, -m.bodyH * 0.22 * s, 0.34];
+    const edge = w * 0.5 - 24 * thick, L = Math.max(lx, -edge), R = Math.min(rx, edge); holdingArm(g, draw, R + q * 220 * thick, ry + breath + rise + q * 260 * thick, rr, -0.1, 1, thick); holdingArm(g, draw, L, ly + breath + rise, lr, -0.12, -1, thick);
+    if (q > 0.02) pettingHand(g, draw, this.hand.x - x, this.hand.y - y - Math.sin(Math.min(1, this.hand.down) * Math.PI) * 22 * thick + (1 - q) * 80, -2.78 + Math.sin(this.t * 2) * 0.03, thick * 0.92, Math.min(1, q * 1.6));
+  }
+  private reachU = 0;
+}
