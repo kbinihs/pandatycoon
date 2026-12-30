@@ -12,5 +12,6 @@ import.meta.glob('./features/*/index.{ts,tsx}', { eager: true }); // 기능은 �
 calmBrowser();
 void village.boot(document.querySelector<HTMLCanvasElement>('#village')!, { install: needsInstallGuide() });
 render(<App />, document.querySelector('#ui')!);
-if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { __village: village, __kit: kit }); // 시험과 보호자 점검용
+const query = new URLSearchParams(location.search);
+if (query.has('debug')) { Object.assign(window, { __village: village, __kit: kit }); village.adaptive = query.has('adapt'); } // 시험용: 화면을 찍는 동안 화질이 바뀌지 않게
 if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('오프라인 준비 실패', e)); });

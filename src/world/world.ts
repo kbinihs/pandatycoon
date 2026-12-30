@@ -49,7 +49,9 @@ export class World {
   }
 
   // ---------- 크기 ----------
-  resize(w: number, h: number) { const d = Math.min(window.devicePixelRatio || 1, 2); this.canvas.width = Math.round(w * d); this.canvas.height = Math.round(h * d); this.camera.resize(w, h, d); }
+  /** 화소 배율 상한. 느린 기기에서는 앱이 낮춘다 */
+  maxDpr = 2;
+  resize(w: number, h: number) { const d = Math.min(window.devicePixelRatio || 1, this.maxDpr); this.canvas.width = Math.round(w * d); this.canvas.height = Math.round(h * d); this.camera.resize(w, h, d); }
   /** 이 기기에서 판다를 얼마나 곱게 구울지. 가로·세로로 돌려도 다시 굽지 않게 큰 쪽에 맞춘다 */
   pandaRes(age: number, scale: number, zoom = 0) { const { w, h, dpr } = this.camera, z = zoom || Math.min(1.35, Math.max(baseZoom(w, h), baseZoom(h, w))); return Math.max(0.5, Math.min(zoom ? 2.6 : 1.7, PANDA_SIZE * 1.1 * kidBoost(age) * z * dpr * scale)); }
 
@@ -92,7 +94,7 @@ export class World {
       s.x = clamp(s.x, GROUND.x0, GROUND.x1); s.y = clamp(s.y, GROUND.y0, GROUND.y1); let score = Math.random() * 40;
       for (const o of this.actors) { if (o === a || o.hidden) continue; const q = o.goal ?? o, d = Math.hypot(s.x - q.x, (s.y - q.y) * 1.8); if (d < 170) score -= (170 - d) * 3; }
       for (const p of this.placed.values()) { const d = Math.hypot(s.x - p.slot.x, (s.y - p.slot.y) * 2.2); if (d < 110) score -= (110 - d) * 3; }
-      if (Math.hypot(s.x - SPOTS.dining.x, (s.y - SPOTS.dining.y) * 2) < 90) score -= 160; if (a) score -= Math.abs(s.y - a.y) * 0.5; // 옆으로 걷는 편이 자연스럽다
+      if (Math.hypot(s.x - SPOTS.dining.x, (s.y - SPOTS.dining.y) * 2) < 90) score -= 160; const n = Math.hypot(s.x - SPOTS.nest.x, (s.y - SPOTS.nest.y) * 1.6); if (n < 240 && this.actors.some((o) => o.newborn)) score -= (240 - n) * 4; if (a) score -= Math.abs(s.y - a.y) * 0.5; // 옆으로 걷는 편이 자연스럽다
       if (score > top) { top = score; best = s; }
     }
     return best;
@@ -130,7 +132,7 @@ export class World {
     for (const e of this.entities) list.push({ y: e.sortY ?? e.y, draw: () => e.draw(g, this) });
     const half = c.viewW / 2 + 170; for (const a of this.actors) if (!a.hidden && !a.carrier && Math.abs(a.x - c.x) < half) list.push({ y: a.sortY ?? a.y, draw: () => a.draw(g) });
     list.sort((a, b) => a.y - b.y); for (const d of list) d.draw();
-    this.scene.drawFront(g); this.run('over'); this.scene.drawLight(g, this.light); this.fx.draw(g);
+    this.scene.drawFront(g); this.run('over'); this.scene.drawLight(g, this.light, (x, y) => !this.actorAt(x, y)); this.fx.draw(g);
     for (const a of this.actors) if (a.bubble && !a.hidden && !a.carrier) { const h = a.headTop, right = h.x < c.x + c.viewW / 2 - 100; a.bubble.draw(g, h.x + (right ? 16 : -16), Math.max(h.y - 2, c.y - c.h / c.zoom / 2 + 150), 0.85, right); }
     g.setTransform(c.dpr, 0, 0, c.dpr, 0, 0); this.run('screen');
   }

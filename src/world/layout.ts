@@ -12,7 +12,7 @@ export const kidBoost = (age: number) => (age < 0.5 ? 1.05 : lerp(1.32, 1, clamp
 
 export interface Spot { x: number; y: number }
 export const SPOTS = {
-  /** 모여서 반기는 곳 */ gather: { x: 640, y: 725 }, /** 밥 먹는 자리 */ dining: { x: 292, y: 610 }, /** 집 앞 */ home: { x: 868, y: 600 }, /** 아기 포대기 자리 */ nest: { x: 778, y: 646 },
+  /** 모여서 반기는 곳 */ gather: { x: 640, y: 725 }, /** 밥 먹는 자리 */ dining: { x: 292, y: 610 }, /** 집 앞 */ home: { x: 868, y: 600 }, /** 아기 포대기 자리 */ nest: { x: 800, y: 676 },
 } satisfies Record<string, Spot>;
 
 export interface Slot extends Spot { id: string; /** 이 자리에 놓는 물건의 크기 배율 */ k: number; row: 'back' | 'front' }

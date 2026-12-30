@@ -17,10 +17,17 @@ export const useUi = () => { useStore((f) => ui.subscribe(f)); return ui; };
 export const useRegistry = () => { useStore((f) => registry.subscribe(f)); return registry; };
 
 const DPR = () => Math.min(window.devicePixelRatio || 1, 2);
+const boxes = new Map<string, [number, number, number, number]>();
+/** 소품이 실제로 차지하는 상자. 그림마다 크기가 달라도 버튼에서는 꽉 차 보이게 */
+function boundsOf(id: string) {
+  let b = boxes.get(id); if (b) return b; const n = 100, c = Object.assign(document.createElement('canvas'), { width: n, height: n }), g = c.getContext('2d', { willReadFrequently: true })!; g.scale(0.5, 0.5); g.translate(50, 50); prop(g, id, CENTERED.has(id) ? 50 : 0, CENTERED.has(id) ? 50 : 0, 1, 0, 0.5);
+  const d = g.getImageData(0, 0, n, n).data; let x0 = n, y0 = n, x1 = 0, y1 = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (d[(y * n + x) * 4 + 3] > 24) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  b = x1 < x0 ? [0, 0, 100, 100] : [x0 * 2 - 50, y0 * 2 - 50, (x1 - x0 + 1) * 2, (y1 - y0 + 1) * 2]; boxes.set(id, b); return b;
+}
 /** 소품 그림을 버튼 안에 */
 export function Icon({ id, size = 44 }: { id: string; size?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => { const c = ref.current!, d = DPR(); c.width = c.height = Math.round(size * d); const g = c.getContext('2d')!, k = (size * d) / 100; g.scale(k, k); if (CENTERED.has(id)) prop(g, id, 50, 50, 2.6, 0, k * 2.6); else prop(g, id, 0, 0, 1, 0, k); }, [id, size]);
+  useEffect(() => { const c = ref.current!, d = DPR(), [x, y, w, h] = boundsOf(id), k = Math.min(size / w, size / h) * 0.94, o = CENTERED.has(id) ? 50 : 0; c.width = c.height = Math.round(size * d); const g = c.getContext('2d')!; g.scale(d, d); g.translate(size / 2, size / 2); prop(g, id, (o - x - w / 2) * k, (o - y - h / 2) * k, k, 0, k * d); }, [id, size]);
   return <canvas ref={ref} class="icon" style={{ width: `${size}px`, height: `${size}px` }} />;
 }
 const faces = new Map<string, HTMLCanvasElement>();

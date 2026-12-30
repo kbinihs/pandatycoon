@@ -12,10 +12,12 @@ h1, h2, p, ul, ol { margin: 0; padding: 0; font-weight: 400; } ul, ol { list-sty
 
 .bars { transition: opacity 0.35s; } .bars.away { opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0s 0.35s; }
 .top { position: absolute; top: calc(var(--t) + 10px); left: calc(var(--l) + 12px); right: calc(var(--r) + 12px); display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; } .top > div { display: flex; align-items: center; gap: 8px; } .top .center { flex: 1; justify-content: center; }
-.top h1 { font-size: 21px; line-height: 1.2; padding: 6px 4px; text-shadow: 0 0 8px #fffdf6, 0 0 3px #fffdf6, 0 0 14px #fffdf6; }
+.top h1 { font-size: 20px; line-height: 1.2; padding: 8px 14px; border-radius: 20px; background: rgba(255, 253, 246, 0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } .top .left { min-width: 0; }
 .hold { width: 52px; height: 52px; padding: 0; border-radius: 50%; background: rgba(255, 253, 246, 0.86); transition: transform 1.05s ease-in, background 1.05s; } .hold.on { transform: scale(1.28); background: #f8dcbf; } .hold:active { transform: scale(1.28); }
 .chip { display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 16px 0 10px; border-radius: 26px; background: rgba(255, 253, 246, 0.9); border: 2px solid var(--line); font-size: 24px; } .chip b { font-weight: 400; animation: bump 0.4s cubic-bezier(0.3, 1.8, 0.5, 1); }
 @keyframes bump { from { transform: scale(1.5); } }
+
+@media (max-width: 600px) { .top { flex-wrap: wrap; } .top .left { flex: 1; } .top .center { order: 3; flex-basis: 100%; } .toast { top: calc(var(--t) + 134px) !important; } }
 
 .bottom-bar { position: absolute; left: calc(var(--l) + 8px); right: calc(var(--r) + 8px); bottom: calc(max(var(--b) - 8px, 8px)); display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .tools { display: flex; gap: 4px; padding: 6px; border-radius: 30px; background: rgba(255, 252, 243, 0.92); border: 2px solid var(--line); box-shadow: 0 4px 14px rgba(110, 90, 70, 0.16); max-width: 100%; }

@@ -80,7 +80,7 @@ export class Hug {
   }
   /** 판다 좌표(발밑이 원점, 화면 px)에서 두 팔을 그린다 */
   private arms(g: Ctx, a: Actor, k: number, e: number, w: number, h: number, x: number, y: number, dpr: number) {
-    const m = a.panda.parts.m, s = a.panda.scale * k, W = Math.min(w, 760), small = a.age < 1.5, thick = clamp(W / 390, 1, 1.75) * 0.86, rise = (1 - e) * h * 0.45, draw = (q: Ctx, id: string) => prop(q, id, 0, 0, 1, 0, Math.min(3, thick * dpr)), breath = Math.sin(this.t * 1.6) * 3;
+    const m = a.panda.parts.m, s = a.panda.scale * k, W = Math.min(w, 760), small = a.age < 1.5, thick = clamp(Math.min(W / 390, (h / 844) * 1.2), 0.6, 1.75) * 0.86, rise = (1 - e) * h * 0.45, draw = (q: Ctx, id: string) => prop(q, id, 0, 0, 1, 0, Math.min(3, thick * dpr)), breath = Math.sin(this.t * 1.6) * 3;
     const on = smooth(0, 0.35, this.hand.on) * (this.phase === 'hold' ? 1 : 0), q = (this.reachU += (on - this.reachU) * 0.2);
     // 왼팔은 엉덩이를 받치고 오른팔은 옆구리를 감싼다. 만질 때는 오른손이 손끝으로 온다
     const [lx, ly, lr, rx, ry, rr] = a.newborn ? [-0.3 * m.bodyW * s - 40 * thick, 30 * s, 0.02, 74 * s, 34 * s, 0.05] : small ? [-m.bodyW * 0.5 * s, -m.bodyH * 0.02 * s, -0.06, m.bodyW * 0.62 * s, -m.bodyH * 0.13 * s, 0.06] : [-m.bodyW * 0.74 * s, -m.bodyH * 0.16 * s, 0.3, m.bodyW * 0.76 * s, -m.bodyH * 0.22 * s, 0.34];

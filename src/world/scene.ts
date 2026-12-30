@@ -13,7 +13,7 @@ export interface Light { dusk: number; night: number }
 const X0 = -240, X1 = WORLD.w + 240, W = X1 - X0;
 
 export class Scene {
-  private sky!: Record<'day' | 'dusk' | 'night', Layer>; private hills!: Layer; private ground!: Layer; private grove!: Layer; private front!: Layer; private clouds: Layer[] = [];
+  private sky!: { day: Layer; dusk?: Layer; night?: Layer }; private hills!: Layer; private ground!: Layer; private grove!: Layer; private front!: Layer; private clouds: Layer[] = [];
   private roofColor: RGB = C.red; private house = new Map<string, Layer>(); private houseRes = 1.5; private dining!: Layer;
   private stars: [number, number, number, number][] = [];
   ready = false;
@@ -25,14 +25,12 @@ export class Scene {
     const skyTop = -120, skyH = gy + 60 - skyTop, full: Pt[] = [[X0 - 20, skyTop - 20], [WORLD.w / 2, skyTop - 24], [X1 + 20, skyTop - 20], [X1 + 20, gy + 80], [WORLD.w / 2, gy + 84], [X0 - 20, gy + 80]];
     const sky = (base: RGB, paint: (q: Ctx) => void) => { const l = new Layer(X0, skyTop, W, skyH, soft); wet(l.g, full, base, soft, { seed: 1, paint }); return l; };
     const w = WORLD.w, day = sky([226, 238, 236], (q) => { puff(q, w * 0.25, 60, w * 0.55, 330, [196, 225, 234], 0.95); puff(q, w * 0.85, 190, w * 0.45, 300, [255, 228, 204], 0.9); puff(q, w * 0.4, gy, w * 0.6, 150, [255, 246, 222], 0.85); }); yield 'sky';
-    const dusk = sky([250, 214, 190], (q) => { puff(q, w * 0.3, 0, w * 0.7, 300, [196, 186, 216], 0.95); puff(q, w * 0.72, gy - 40, w * 0.6, 270, [255, 186, 132], 0.95); puff(q, w * 0.72, gy - 30, w * 0.22, 130, [255, 232, 168], 0.95); }); yield 'dusk';
-    const night = sky([74, 88, 130], (q) => { puff(q, w * 0.5, 0, w * 0.8, 300, [48, 58, 104], 0.95); puff(q, w * 0.4, gy, w * 0.8, 220, [128, 140, 176], 0.85); }); yield 'night';
-    this.sky = { day, dusk, night }; for (let i = 0; i < 70; i++) this.stars.push([lerp(X0, X1, r()), lerp(-60, gy - 130, r() ** 1.4), 0.7 + r() * 1.6, r() * 6]);
+    this.sky = { day }; for (let i = 0; i < 70; i++) this.stars.push([lerp(X0, X1, r()), lerp(-60, gy - 130, r() ** 1.4), 0.7 + r() * 1.6, r() * 6]);
 
     // 멀고 가까운 언덕
-    this.hills = new Layer(X0, 180, W, gy + 130 - 180, soft);
-    wet(this.hills.g, [[X0 - 20, gy + 120], [X0 - 20, gy - 70], [60, gy - 118], [330, gy - 60], [600, gy - 128], [860, gy - 74], [1130, gy - 140], [X1 + 20, gy - 80], [X1 + 20, gy + 120]], [203, 222, 208], soft, { seed: 5 }); yield 'hill1';
-    wet(this.hills.g, [[X0 - 20, gy + 130], [X0 - 20, gy - 20], [130, gy - 62], [420, gy - 14], [700, gy - 52], [1000, gy - 88], [X1 + 20, gy - 30], [X1 + 20, gy + 130]], [206, 222, 182], soft, { seed: 2 }); yield 'hill2';
+    this.hills = new Layer(X0, 180, W, gy + 130 - 180, Math.min(fine, 1.25)); const hr = clamp(res * 0.7, 0.8, 1.25);
+    wet(this.hills.g, [[X0 - 20, gy + 120], [X0 - 20, gy - 70], [60, gy - 118], [330, gy - 60], [600, gy - 128], [860, gy - 74], [1130, gy - 140], [X1 + 20, gy - 80], [X1 + 20, gy + 120]], [203, 222, 208], hr, { seed: 5 }); yield 'hill1';
+    wet(this.hills.g, [[X0 - 20, gy + 130], [X0 - 20, gy - 20], [130, gy - 62], [420, gy - 14], [700, gy - 52], [1000, gy - 88], [X1 + 20, gy - 30], [X1 + 20, gy + 130]], [206, 222, 182], hr, { seed: 2 }); yield 'hill2';
 
     // 대나무 숲: 왼쪽 뒤가 울창하고 오른쪽 끝에도 조금
     this.grove = new Layer(X0, -120, W, gy + 100 + 120, Math.min(fine, 1.25));
@@ -51,6 +49,8 @@ export class Scene {
       for (const [x, y, a, b] of [[868, 566, 70, 26], [840, 596, 76, 26], [796, 628, 90, 28], [736, 662, 104, 30], [560, 668, 120, 26], [440, 648, 100, 24]] as const) puff(q, x, y, a, b, [226, 210, 168], 0.62); // 집에서 마당으로 난 오솔길
     } }); yield 'ground';
     const q = gl.g; for (const s of SLOTS) { puff(q, s.x, s.y - 4, 84 * s.k, 24 * s.k, [226, 210, 170], 0.85); for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2 + 0.3; q.save(); q.translate(s.x + Math.cos(a) * 74 * s.k, s.y - 4 + Math.sin(a) * 17 * s.k); q.scale(0.9 + (i % 4) * 0.12, 0.8); brush(q, 'peb' + (i % 3), () => ellipse(0, 0, 5.5 + (i % 3), 4), [222, 214, 200], { line: 0.25 }); q.restore(); } }
+    // 언덕 앞 둥근 덤불
+    for (const [i, x, y, k] of [[0, 300, 474, 0.9], [1, 362, 480, 1.15], [2, 432, 474, 0.8], [1, 668, 474, 0.85], [0, 722, 482, 1.1], [2, 1064, 486, 1.05], [0, 1122, 494, 0.8]] as const) { puff(q, x, y + 2, 52 * k, 9 * k, [120, 140, 100], 0.4); q.save(); q.translate(x, y); q.scale(k, k); brush(q, 'bush' + i, () => spline(Array.from({ length: 18 }, (_, j): Pt => { const a = (j / 18) * Math.PI * 2, b = 1 + 0.1 * Math.sin(a * 5 + i * 2); return [Math.cos(a) * 44 * b, -20 + Math.sin(a) * (Math.sin(a) > 0 ? 21 : 30) * b]; }), 2), i === 1 ? [168, 200, 140] : i ? [186, 208, 146] : [158, 192, 138], { line: 0.2, vol: 1, strokes: 0.9, strokeLen: 9 }); if (i < 2) for (const [u, v] of [[-20, -30], [4, -40], [22, -24], [-4, -18]]) { q.fillStyle = css(i ? [255, 244, 226] : [246, 196, 182], 0.95); q.beginPath(); q.arc(u, v, 3.4, 0, 7); q.fill(); } q.restore(); }
     this.meadow(q, r, gy + 26, B - 70, 210, 44); yield 'grass';
     this.front = new Layer(X0, 790, W, 170, Math.min(fine, 1.4)); this.meadow(this.front.g, r, 846, B - 14, 150, 34, 1.5); yield 'front';
 
@@ -58,6 +58,10 @@ export class Scene {
     this.houseRes = fine; this.houseLayer(); yield 'house';
     for (let i = 0; i < 3; i++) { const cl = new Layer(0, 0, 300, 120, soft), seed = 20 + i, n = 5; wet(cl.g, Array.from({ length: 22 }, (_, j): Pt => { const a = (j / 22) * Math.PI * 2, k = 1 + 0.16 * Math.sin(a * n + i * 2); return [150 + Math.cos(a) * 128 * k, 64 + Math.sin(a) * (Math.sin(a) > 0 ? 26 : 44) * k]; }), [255, 253, 246], soft, { seed, feather: 9, vol: 0.35 }); this.clouds.push(cl); }
     this.ready = true; yield 'done';
+    // 해질녘과 밤하늘은 놀기 시작한 뒤에 굽는다
+    this.sky.dusk = sky([250, 214, 190], (q) => { puff(q, w * 0.3, 0, w * 0.7, 300, [196, 186, 216], 0.95); puff(q, w * 0.72, gy - 40, w * 0.6, 270, [255, 186, 132], 0.95); puff(q, w * 0.72, gy - 30, w * 0.22, 130, [255, 232, 168], 0.95); }); yield 'dusk';
+    this.sky.night = sky([74, 88, 130], (q) => { puff(q, w * 0.5, 0, w * 0.8, 300, [48, 58, 104], 0.95); puff(q, w * 0.4, gy, w * 0.8, 220, [128, 140, 176], 0.85); }); yield 'night';
+    this.back = null; yield 'skies';
   }
   private meadow(g: Ctx, r: () => number, y0: number, y1: number, blades: number, flowers: number, size = 1) {
     const ok = (x: number, y: number) => !SLOTS.some((s) => Math.hypot((x - s.x) / 90, (y - s.y) / 30) < 1);
@@ -103,12 +107,11 @@ export class Scene {
     if (b.key !== key) {
       if (b.c.width !== ctx.canvas.width || b.c.height !== ctx.canvas.height) { b.c.width = ctx.canvas.width; b.c.height = ctx.canvas.height; }
       const g = b.c.getContext('2d', { alpha: false })!; g.setTransform(m); this.sky.day.draw(g);
-      for (const [l, a] of [[this.sky.dusk, light.dusk], [this.sky.night, light.night]] as const) if (a > 0.01) { g.globalAlpha = a; l.draw(g); g.globalAlpha = 1; }
+      for (const [l, a] of [[this.sky.dusk, light.dusk], [this.sky.night, light.night]] as const) if (l && a > 0.01) { g.globalAlpha = a; l.draw(g); g.globalAlpha = 1; }
       this.hills.draw(g); this.grove.draw(g); this.ground.draw(g); b.key = key;
     }
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(b.c, 0, 0); ctx.restore();
     if (light.night > 0.05) for (const [x, y, s, p] of this.stars) { ctx.fillStyle = `rgba(255,248,220,${light.night * (0.55 + 0.4 * Math.sin(t * 1.3 + p))})`; ctx.beginPath(); ctx.arc(x, y, s, 0, 7); ctx.fill(); }
-    if (light.night > 0.05) { ctx.globalAlpha = light.night; puff(ctx, 760, 150, 110, 110, [255, 244, 206], 0.35); ctx.fillStyle = 'rgb(255,246,216)'; ctx.beginPath(); ctx.arc(760, 150, 34, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
     ctx.globalAlpha = 0.8 * (1 - light.night * 0.75); // 구름은 숲보다 위쪽 하늘에만 떠간다
     this.clouds.forEach((c, i) => { const span = 900, x = 250 + ((t * (3 + i * 1.3) + i * 330) % span), y = 60 + i * 58, k = 0.8 + i * 0.16, edge = Math.min(1, (x - 250) / 120, (250 + span - x) / 120); ctx.save(); ctx.globalAlpha *= Math.max(0, edge); ctx.translate(x - 100, y); ctx.scale(k, k); c.draw(ctx); ctx.restore(); }); ctx.globalAlpha = 1;
   }
@@ -116,11 +119,12 @@ export class Scene {
   drawDining(ctx: Ctx) { this.dining.draw(ctx); }
   drawFront(ctx: Ctx) { this.front.draw(ctx); }
   /** 해질녘과 밤의 빛깔을 전체에 입히고 창에 불을 켠다 */
-  drawLight(ctx: Ctx, light: Light) {
+  drawLight(ctx: Ctx, light: Light, free: (x: number, y: number) => boolean) {
     const { dusk, night } = light; if (dusk + night < 0.01) return; const c = ctx.canvas;
     const mul = (k: number) => Math.round(255 * (1 - dusk * [0, 0.13, 0.25][k]) * (1 - night * [0.46, 0.38, 0.16][k]));
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgb(${mul(0)},${mul(1)},${mul(2)})`; ctx.fillRect(0, 0, c.width, c.height); ctx.restore();
-    const glow = clamp(dusk * 0.5 + night), H = Scene.HOUSE; if (glow > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const x of [-76, 76]) puff(ctx, H.x + x, H.y - 72, 46, 46, [255, 190, 96], 0.6 * glow, 0, 0.2); puff(ctx, H.x, H.y - 40, 70, 90, [255, 176, 92], 0.42 * glow); ctx.restore(); }
+    const glow = clamp(dusk * 0.5 + night), H = Scene.HOUSE; if (glow > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const x of [-76, 76]) if (free(H.x + x, H.y - 72)) puff(ctx, H.x + x, H.y - 72, 46, 46, [255, 190, 96], 0.6 * glow, 0, 0.2); if (free(H.x, H.y - 50)) puff(ctx, H.x, H.y - 40, 70, 90, [255, 176, 92], 0.42 * glow); ctx.restore(); }
+    if (light.night > 0.05) { ctx.globalAlpha = light.night; puff(ctx, 760, 150, 120, 120, [255, 240, 196], 0.4); ctx.fillStyle = 'rgb(255,246,216)'; ctx.beginPath(); ctx.arc(760, 150, 34, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   }
   get bytes() { let n = 0; for (const l of [this.sky?.day, this.sky?.dusk, this.sky?.night, this.hills, this.ground, this.grove, this.front, this.dining, ...this.clouds, ...this.house.values()]) if (l) n += l.c.width * l.c.height * 4; if (this.back) n += this.back.c.width * this.back.c.height * 4; return n; }
 }
