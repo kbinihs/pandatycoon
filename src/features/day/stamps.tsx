@@ -1,0 +1,28 @@
+// stamps.tsx — 위쪽의 오늘의 돌봄 도장 네 개
+import { useEffect, useRef } from 'preact/hooks';
+import { Button, Icon, ui, useGame, Follow } from '../../kit';
+import type { Flow } from './flow';
+import { toolButton } from './guide';
+import { TASKS, type TaskId } from './rules';
+import { live, save, useLive } from './store';
+
+const bounce = (el: Element | null) => el?.animate([{ transform: 'none' }, { transform: 'translateY(-14px) scale(1.12)' }, { transform: 'none' }, { transform: 'translateY(-6px) scale(1.05)' }, { transform: 'none' }], { duration: 760, iterations: 3, easing: 'ease-in-out' });
+function Slot({ task, flow }: { task: TaskId; flow: Flow }) {
+  const l = useLive(), done = l.shown.has(task), fresh = l.fresh === task, t = TASKS[task], ref = useRef<HTMLSpanElement>(null);
+  const tap = () => { if (done) { bounceOnce(ref.current); ui.say(t.done); return; } flow.hint(task); bounce(toolButton(task)); };
+  return <span ref={ref} class={`day-slot ${done ? 'done' : ''} ${fresh ? 'fresh' : ''} ${l.hint?.task === task ? 'now' : ''}`}><Button onTap={tap} aria-label={done ? `${t.done} (도장 찍음)` : t.hint}><Icon id={t.icon} size={40} />{done && <i class="day-seal"><Icon id="day-seal" size={54} /></i>}</Button></span>;
+}
+const bounceOnce = (el: Element | null) => el?.animate([{ transform: 'none' }, { transform: 'scale(1.18) rotate(6deg)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
+export function Stamps({ flow }: { flow: Flow }) { useGame(); const l = useLive(), s = save.get(); if (!s.tasks.length) return null; return <div class={`day-stamps ${l.fresh ? 'thud-' + l.shown.size : ''} ${l.shown.size >= s.tasks.length ? 'all' : ''}`} role="group" aria-label="오늘의 돌봄">{s.tasks.map((t) => <Slot key={s.day + t} task={t} flow={flow} />)}</div>; }
+
+/** 선물 상자 아래의 버튼, 위로 날아가는 잎 */
+export function GiftLayer({ flow }: { flow: Flow }) {
+  const l = useLive(), g = l.gift; return <>{g && g.landed && !g.open && <Follow key="gift" at={() => live.gift && { x: live.gift.x, y: live.gift.y }} dy={76} floor={118}><Button class="day-openit" onTap={() => flow.openGift()}><Icon id="day-gift" size={42} />열어 보기</Button></Follow>}{l.fly && <Leaves key={l.fly.key} x={l.fly.x} y={l.fly.y} />}</>;
+}
+function Leaves({ x, y }: { x: number; y: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { // 잎 개수 표시가 있는 곳으로 하나씩
+    const el = ref.current!, chip = document.querySelector('.top .right .chip'), b = chip?.getBoundingClientRect(), tx = b ? b.left + 27 : innerWidth - 40, ty = b ? b.top + 26 : 40; [...el.children].forEach((c, i) => { const mx = x + (i - 2) * 46, my = y - 130 - (i % 2) * 34; c.animate([{ transform: `translate(${x}px,${y}px) scale(.3)`, opacity: 0 }, { transform: `translate(${mx}px,${my}px) scale(1.15) rotate(${(i - 2) * 14}deg)`, opacity: 1, offset: 0.36, easing: 'ease-in' }, { transform: `translate(${tx}px,${ty}px) scale(.6)`, opacity: 1, offset: 0.97 }, { transform: `translate(${tx}px,${ty}px) scale(.4)`, opacity: 0 }], { duration: 980 + i * 130, easing: 'ease-out', fill: 'both' }); });
+    const t = setTimeout(() => chip?.animate([{ transform: 'none' }, { transform: 'scale(1.2)' }, { transform: 'none' }], { duration: 240, iterations: 3 }), 930); return () => clearTimeout(t);
+  }, []); return <div ref={ref} class="day-leaves" aria-hidden>{[0, 1, 2, 3, 4].map((i) => <span key={i}><Icon id="leaf" size={56} /></span>)}</div>;
+}
