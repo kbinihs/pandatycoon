@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readBackup, writeBackup } from '../src/features/backup/file';
 import { daysToNews } from '../src/features/day/time';
+import { diaryText } from '../src/features/day/words';
 import { pickWishes, possible, type Past, type Scene } from '../src/features/day/wishes';
 import { favorites, since } from '../src/features/notebook/rules';
 import { traitsOf } from '../src/game/family';
@@ -34,6 +35,10 @@ describe('쌍둥이 자리의 순환', () => {
     const g = until(44); g.discover('gom', 'food:milk'); g.rename('hu', '누룽이'); until(45, g); expect(g.state.alumni.map((a) => [a.id, a.name, a.left, a.found])).toEqual([['gom', '누누', 45, ['food:milk']], ['hu', '누룽이', 45, []]]); expect(stageOf(ageOn(g.state.alumni[0], 200))).toBe('adult');
     expect(g.leaving.length).toBe(2); expect(g.discover('gom', 'pet:back')).toBe(false); until(47, g); expect(g.leaving).toEqual([]); const b = g.panda('gom'); expect([b.bornDay, b.found, b.unnamed]).toEqual([47, [], true]); g.rename('gom', '해님'); expect(g.panda('gom').unnamed).toBeUndefined();
     expect([g.nameOn('gom', 20), g.nameOn('gom', 45), g.nameOn('gom', 47), g.nameOn('first', 20)]).toEqual(['누누', '누누', '해님', '판디']); expect(since(47, 52)).toEqual({ 'twins-new': 47, 'eyes-open': 49, 'twins-baby': 51 });
+  });
+  it('지난 그림 일기는 그날 살던 판다의 이름과 얼굴로', () => {
+    const g = until(47); g.rename('gom', '해님'); until(55, g); const say = (day: number) => diaryText({ day, deeds: [{ k: 'feed', p: 'gom', x: 'milk' }], news: [] }, (id, d) => g.nameOn(id, d)); expect([20, 45, 47, 53].map(say)).toEqual(['누누에게 우유를 주었어요', '누누에게 우유를 주었어요', '해님에게 우유를 주었어요', '해님에게 우유를 주었어요']);
+    expect(g.resident('gom', 45).dna).toEqual(g.state.alumni[0].dna); expect(g.resident('gom', 53)).toBe(g.panda('gom')); expect(g.resident('gom', 45).dna.seed).not.toBe(g.panda('gom').dna.seed); expect(g.resident('mom', 20)).toBe(g.panda('mom'));
   });
 });
 describe('씨앗으로 만든 아기', () => {

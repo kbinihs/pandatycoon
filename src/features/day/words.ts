@@ -22,9 +22,9 @@ export function deedText({ k, p, x }: Deed, nameOf: NameOf): string {
     case 'brush': return `${n} 털을 빗어 주었어요`; case 'check': return `${josa(n, '이/가')} 튼튼한지 살펴봤어요`; case 'clean': return '마당을 깨끗이 치웠어요'; case 'decor': return '마을을 예쁘게 꾸몄어요';
   }
 }
-/** 그날의 한 문장. 새로운 일이 있으면 그것을, 없으면 한 일 가운데 하나를(날마다 다르게) */
-export function diaryText(e: Pick<DiaryEntry, 'day' | 'deeds' | 'news'>, nameOf: NameOf): string {
-  if (e.news.length) return newsText(e.news[e.news.length - 1], nameOf); if (!e.deeds.length) return '판다들과 함께 있었어요';
+/** 그날의 한 문장. 새로운 일이 있으면 그것을, 없으면 한 일 가운데 하나를(날마다 다르게). 이름은 그 일기의 날에 살던 판다의 것(game.nameOn) */
+export function diaryText(e: Pick<DiaryEntry, 'day' | 'deeds' | 'news'>, nameOn: (id: PandaId, day: number) => string): string {
+  const nameOf: NameOf = (id) => nameOn(id, e.day); if (e.news.length) return newsText(e.news[e.news.length - 1], nameOf); if (!e.deeds.length) return '판다들과 함께 있었어요';
   const fun = e.deeds.filter((d) => d.k !== 'pet' && d.k !== 'clean'), l = fun.length ? fun : e.deeds; return deedText(l[e.day % l.length], nameOf);
 }
 
