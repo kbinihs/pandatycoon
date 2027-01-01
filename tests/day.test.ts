@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { factsOf, FIRST_DAY, granted, wish, type Fact, type Wish } from '../src/features/day/rules';
 import { beginDay, emptyDay, migrateDay, note, openGift, renew, stamp, writeDiary, type DayState } from '../src/features/day/state';
-import { clockOf, daysToNews, hourText, newsSoon, nextText, nowText, waveAt } from '../src/features/day/time';
+import { clockOf, daysToNews, dueWave, finished, FREE, hourText, idle, newsSoon, nextText, nowText, waveAt } from '../src/features/day/time';
 import { diaryText, fill } from '../src/features/day/words';
 import { CLOCK, DIARY, GIFT_LEAVES, GIFT_MORE, type PandaId } from '../src/game/tuning';
 
@@ -21,6 +21,19 @@ describe('도장', () => {
   it('시각마다 새 부탁을 다 들어주면 하루에 선물이 네 번, 첫 선물이 가장 크다', () => { const s = start(), got: number[] = []; for (const wave of CLOCK.wishes) { if (wave > CLOCK.start) renew(s, wave, [wish('pet', 'mom', { x: String(wave) })]); stamp(s, s.tasks.map((t) => ({ what: t.what, p: 'mom', x: t.x }))); got.push(openGift(s)); } expect(got).toEqual([GIFT_LEAVES, GIFT_MORE, GIFT_MORE, GIFT_MORE]); expect(s.past[0].ids.length).toBe(7); beginDay(s, 2, 'x', plan); s.gifts = 1; expect(openGift(s)).toBe(GIFT_LEAVES); });
   it('밤에는 도장이 찍히지 않는다', () => { const s = start(); s.phase = 'night'; expect(stamp(s, all(s))).toEqual([]); expect(s.gifts).toBe(0); });
 });
+describe('다음 부탁이 오는 때', () => {
+  const clear = (s: DayState) => { stamp(s, s.tasks.map((t) => ({ what: t.what, p: 'mom', x: t.x }))); };
+  it('정해진 시각이 되거나, 다 들어주고 선물을 연 뒤 조금 지나면', () => {
+    const s = start(3); expect(dueWave(s, 999)).toBeNull(); s.hour = 10; expect(dueWave(s, 0)).toBe(10); s.hour = 7.2; clear(s); expect([idle(s), dueWave(s, 999)]).toEqual([false, null]); openGift(s); expect([idle(s), dueWave(s, CLOCK.soon - 1), dueWave(s, CLOCK.soon)]).toEqual([true, null, 10]);
+    s.phase = 'dusk'; s.hour = 18; expect(dueWave(s, 999)).toBeNull(); s.phase = 'night'; expect([dueWave(s, 999), finished(s)]).toEqual([null, false]);
+  });
+  it('일찍 온 부탁은 그 시각에 또 오지 않고, 다음 시각에는 온다', () => { const s = start(3); renew(s, 10, [wish('pet', 'mom')]); s.hour = 10.5; expect(dueWave(s, 999)).toBeNull(); s.hour = 13; expect(dueWave(s, 0)).toBe(13); });
+  it('아무리 빨리 끝내도 하루 네 번, 잎은 그대로', () => {
+    const s = start(3); let n = 1, leaves = 0; for (let i = 0; i < 20; i++) { clear(s); leaves += openGift(s); const wave = dueWave(s, 999); expect(finished(s)).toBe(wave === null); if (!wave) continue; n++; renew(s, wave, [wish('pet', 'mom', { x: String(wave) })]); } expect([n, leaves]).toEqual([CLOCK.wishes.length, GIFT_LEAVES + GIFT_MORE * 3]);
+    s.hour = 16.5; expect(dueWave(s, 999)).toBeNull(); s.gifts = 1; expect(finished(s)).toBe(false);
+  });
+  it('지금 쓰는 저장(3판)은 그대로 읽혀서, 기다리던 부탁이 곧 온다', () => { const s = start(3); clear(s); s.hour = 7.6; const wait = migrateDay(JSON.parse(JSON.stringify(s)), 3); expect([wait, idle(wait)]).toEqual([s, false]); openGift(wait); expect(dueWave(wait, CLOCK.soon)).toBe(10); });
+});
 describe('새 하루', () => {
   it('도장은 새로 생기고, 못 연 선물과 못 본 축하는 남는다', () => { const s = start(4); s.pending.push('first-bamboo'); stamp(s, all(s)); beginDay(s, 5, '2027-01-20', plan); expect([s.day, s.phase, s.done.length, s.gifts, s.pending[0]]).toEqual([5, 'care', 0, 1, 'first-bamboo']); expect(openGift(s)).toBe(GIFT_LEAVES); expect(s.phase).toBe('care'); });
   it('새 하루는 아침 7시에 시작하고, 고른 빠르기는 남는다', () => { const s = start(3); Object.assign(s, { hour: 19, phase: 'night', wave: 16, speed: 4, opened: 3 }); beginDay(s, 4, 'x', plan); expect([s.hour, s.phase, s.wave, s.speed, s.opened]).toEqual([7, 'care', 7, 4, 0]); });
@@ -37,7 +50,9 @@ describe('예전 저장 옮기기', () => {
 describe('시간 표시', () => {
   it('시각을 따라 해가 간다', () => { const at = [7, 9, 12, 18, 19].map((h) => clockOf(h, 'care').at); expect([at[0], at[4]]).toEqual([0, 1]); expect([...at].sort((a, b) => a - b)).toEqual(at); expect([clockOf(7, 'care'), clockOf(12, 'care'), clockOf(18, 'dusk'), clockOf(19, 'night')].map((c) => c.sky)).toEqual(['morning', 'noon', 'evening', 'night']); });
   it('쉬운 말로, 분은 말하지 않는다', () => { expect([7, 9.9, 12.5, 14, 17.99, 18, 19].map(hourText)).toEqual(['아침 7시', '아침 9시', '낮 12시', '낮 2시', '낮 5시', '저녁 6시', '저녁 7시']); expect(nowText(19, 'night')).toBe('밤'); expect([7, 9.9, 10, 15, 18].map(waveAt)).toEqual([7, 7, 10, 13, 16]); });
-  it('다음 일과 좋은 날까지. 좋은 일은 끝없이 돌아온다', () => { expect([nextText(11, 'care', 2), nextText(11, 'care', 0), nextText(16.5, 'care', 4), nextText(18.2, 'dusk', 1), nextText(19, 'dusk', 1), nextText(19, 'night', 4)]).toEqual(['낮 1시에 새 부탁이 와요', '저녁 6시에 해가 져요', '저녁 6시에 해가 져요', '저녁 7시에 모두 자러 가요', '모두 자러 가고 있어요', '모두 자고 있어요']); expect(daysToNews(1)).toBe(1); expect(daysToNews(9)).toBe(3); expect(daysToNews(999)).toBe(10); /* 스물네 번째 무리(971일째 탄생)가 28일째, 다 자라는 38일째까지 열흘 */ expect([newsSoon(1), newsSoon(2), newsSoon(9)]).toEqual(['내일 좋은 일이 있어요', '이틀 뒤에 좋은 일이 있어요', '9일 뒤에 좋은 일이 있어요']); });
+  it('다음 일과 좋은 날까지. 좋은 일은 끝없이 돌아온다', () => { const say = (hour: number, phase: DayState['phase'], wave: number, done: number, gifts = 0) => { const s = start(3); Object.assign(s, { hour, phase, wave, gifts, done: s.tasks.slice(0, done).map((t) => t.id) }); return nextText(s); };
+    expect([say(11, 'care', 10, 2), say(8, 'care', 10, 2), say(11, 'care', 10, 0), say(16.5, 'care', 16, 3), say(18.2, 'dusk', 16, 1), say(19, 'dusk', 16, 1), say(19, 'night', 16, 4)]).toEqual(['낮 1시에 새 부탁이 와요', '낮 1시에 새 부탁이 와요', '저녁 6시에 해가 져요', '저녁 6시에 해가 져요', '저녁 7시에 모두 자러 가요', '모두 자러 가고 있어요', '모두 자고 있어요']);
+    expect([say(8, 'care', 7, 4, 1), say(8, 'care', 7, 4), say(9, 'care', 16, 4, 1), say(9, 'care', 16, 4)]).toEqual(['선물을 열면 새 부탁이 와요', '조금 뒤에 새 부탁이 와요', '선물이 기다리고 있어요', FREE]); expect(daysToNews(1)).toBe(1); expect(daysToNews(9)).toBe(3); expect(daysToNews(999)).toBe(10); /* 스물네 번째 무리(971일째 탄생)가 28일째, 다 자라는 38일째까지 열흘 */ expect([newsSoon(1), newsSoon(2), newsSoon(9)]).toEqual(['내일 좋은 일이 있어요', '이틀 뒤에 좋은 일이 있어요', '9일 뒤에 좋은 일이 있어요']); });
 });
 describe('그림 일기', () => {
   it('같은 날은 한 쪽만', () => { const s = start(1); note(s, { k: 'pet', p: 'mom' }); note(s, { k: 'pet', p: 'mom' }); writeDiary(s); note(s, { k: 'hug', p: 'mom' }); writeDiary(s); expect(s.diary.length).toBe(1); expect(s.diary[0].deeds.length).toBe(2); });

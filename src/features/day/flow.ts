@@ -9,7 +9,7 @@ import { almost, CARE_EVENTS, factsOf, iconOf, type CareEvent, type Wish } from 
 import { beginDay, leavesIn, note, openGift, remember, renew, stamp, writeDiary, type Deed } from './state';
 import { changed, live, save, sfx } from './store';
 import { thank } from './thanks';
-import { nextText, waveAt } from './time';
+import { dueWave, finished, idle, nextText } from './time';
 import { mend, newbornOf, pickWishes, renewWishes, type Scene } from './wishes';
 import { nudgeText, THEME } from './words';
 
@@ -23,7 +23,7 @@ export class Flow {
   /** 화면 어디든 손가락이 닿아 있는지, 마지막으로 뗀 때 */ private finger = false; private lifted = -9;
   /** 반기기와 축하가 끝나 아이가 놀 차례인지 */ ready = false;
   private t = 0; private started = false; private showing = false; private lastStamp = -9; private photoAt = 0; private gift: Gift | null = null;
-  /** 시계를 마지막으로 읽은 실제 시각(ms) */ private clockAt = 0; private yawnT = 0; private wokeAt = 0; /** 하나씩 잠자리로 가는 중 */ private bed: { t: number; todo: PandaId[]; next: number; panned: boolean } | null = null; private nightAt = -1; private diaryDue = false; private touched = 0; private guided: Record<string, number> = {};
+  /** 시계를 마지막으로 읽은 실제 시각(ms) */ private clockAt = 0; /** 부탁을 다 들어주고 선물까지 연 뒤 논 시간(실제 초) */ private rested = 0; private yawnT = 0; private wokeAt = 0; /** 하나씩 잠자리로 가는 중 */ private bed: { t: number; todo: PandaId[]; next: number; panned: boolean } | null = null; private nightAt = -1; private diaryDue = false; private touched = 0; private guided: Record<string, number> = {};
   /** 다음 말풍선까지, 누구에게 해 줄지 살짝 알려 줄 것 */ private bubbleT = 5; private nudge: { wish: Wish; other: boolean; at: number } | null = null; private nudged = new Map<string, number>(); /** 고마워할 판다들 */ private grateful: { wish: Wish; at: number }[] = []; private mendT = 1;
   constructor(private w: World) {
     bus.on('dayStarted', (e) => this.begin(e.day)); bus.on('milestone', (m) => { save.change((s) => { s.pending.push(m.id); s.news.push(m.id); }); this.curtain(); });
@@ -72,16 +72,16 @@ export class Flow {
   /** 실제로 흐른 시간만큼 시계를 돌린다. 화면이 느려도 시계는 느려지지 않는다. 밤이 되면 멈춘다 */
   private clock() {
     const now = performance.now(), sec = Math.min(1, (now - this.clockAt) / 1000), s = save.get(); this.clockAt = now; if (!this.playing || s.phase === 'night' || s.hour >= CLOCK.night) return;
-    const was = Math.floor(s.hour * 10); s.hour = Math.min(CLOCK.night, s.hour + (sec * s.speed) / (CLOCK.minutes * 60)); if (Math.floor(s.hour * 10) !== was) this.keep(); // 날마다 수만 번 바뀌므로 화면과 저장에는 가끔만 알린다
+    this.rested = idle(s) ? this.rested + sec : 0; const was = Math.floor(s.hour * 10); s.hour = Math.min(CLOCK.night, s.hour + (sec * s.speed) / (CLOCK.minutes * 60)); if (Math.floor(s.hour * 10) !== was) this.keep(); // 날마다 수만 번 바뀌므로 화면과 저장에는 가끔만 알린다
   }
   private keep() { if (this.started) save.change(() => {}); }
   /** 하루의 빠르기. 시계만 빨라진다 */
   setSpeed(n: number) { if (!CLOCK.speeds.includes(n)) return; save.change((s) => { s.speed = n; }); if (live.tip) live.tip = Math.min(live.tip, 1.2); changed(); }
   /** 시험용: 시계를 앞으로 돌린다 */
   setHour(h: number) { save.change((s) => { s.hour = Math.min(CLOCK.night, Math.max(s.hour, h)); }); changed(); }
-  /** 새 부탁이 올 시각이 지났으면, 들어준 칸을 새 부탁으로 바꾼다. 마지막 도장과 선물은 다 본 뒤에 */
+  /** 새 부탁이 올 시각이 지났거나 할 부탁이 없는 채로 조금 놀았으면, 들어준 칸을 새 부탁으로 바꾼다. 마지막 도장과 선물은 다 본 뒤에 */
   private refresh() {
-    const s = save.get(), wave = waveAt(s.hour); if (s.phase !== 'care' || wave <= s.wave || this.grateful.length || (s.gifts && !this.gift) || this.gift?.opened || !this.lull || this.reading) return;
+    const s = save.get(), wave = dueWave(s, this.rested); if (!wave || this.grateful.length || (s.gifts && !this.gift) || this.gift?.opened || !this.lull || this.reading) return;
     if (!s.done.length) { save.change((d) => { d.wave = wave; }); return; }
     const tasks = renewWishes(sceneNow(), s.tasks, s.done, s.past, s.asked, wave); save.change((d) => renew(d, wave, tasks)); live.shown.clear(); live.fresh = null; if (live.hint && !tasks.some((t) => t.id === live.hint!.task)) live.hint = null; this.nudge = null; this.bubbleT = 2.5;
     sfx('found'); ui.say('새 부탁이 왔어요'); bus.emit('dayTasks', { day: s.day, tasks: this.open.map((t) => t.what) }); this.tell(); changed();
@@ -117,7 +117,7 @@ export class Flow {
   private guide(dt: number) {
     const h = live.hint, s = save.get(); if (this.w.pointer.active) { this.touched = this.t; if (h?.auto) { live.hint = null; changed(); } }
     if (h && !h.auto && (h.left -= dt) <= 0) { live.hint = null; changed(); } if (h && this.t - this.touched > 7 && h.card && h.auto) { h.card = false; changed(); }
-    if (live.tip > 0 && ((live.tip -= dt) <= 0 || live.card)) { live.tip = 0; changed(); }
+    if (live.tip > 0 && ((live.tip -= dt) <= 0 || live.card)) { live.tip = 0; changed(); if (!live.card) this.next(); }
     if (s.day !== 1 || s.phase !== 'care' || live.hint || live.tip || !this.calm || live.shown.size < s.done.length) return; const task = this.open.find((t) => !t.by)?.id; if (!task) return; // 첫날 처음 받은 부탁만
     if (this.t - Math.max(this.touched, this.lastStamp + 0.8) > DAY.guideIdle * (1 + (this.guided[task] ?? 0) * 1.4)) { this.touched = this.t; this.hint(task, true); }
   }
@@ -149,7 +149,9 @@ export class Flow {
     }); changed();
   }
   /** 선물을 연 뒤: 처음 한 번은 시계와 빠르기 버튼을 가리켜 알려 주고, 그다음부터는 새 부탁이 언제 오는지 한마디 */
-  private after() { const s = save.get(); if (s.phase !== 'care') return; if (!s.told) { save.change((d) => { d.told = true; }); live.hint = null; live.tip = CLOCK.tip; changed(); } else if (!this.open.length) ui.say(nextText(s.hour, s.phase, s.done.length), 3.2); }
+  private after() { const s = save.get(); if (s.phase !== 'care') return; if (!s.told) { save.change((d) => { d.told = true; }); live.hint = null; live.tip = CLOCK.tip; changed(); } else this.next(); }
+  /** 할 부탁이 없으면 무엇을 기다리는지 한마디. 오늘 것을 다 했으면 도장 자리에 그 말이 늘 있다 */
+  private next() { const s = save.get(); if (!this.open.length && !finished(s)) ui.say(nextText(s), 3.2); }
   /** 선물 상자를 누른 손가락인지(도구를 들고 있어도, 판다가 앞에 있어도 열린다) */
   touches(x: number, y: number) { const g = this.gift; return !!g && !g.opened && Math.abs(x - g.x) < 62 && y < g.y + 14 && y > g.y - 118; }
   openGift() { this.gift?.open(); }

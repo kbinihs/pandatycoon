@@ -1,7 +1,7 @@
 // 기능을 만들 때 필요한 것은 모두 여기서 가져온다.
 export { registerFeature, registry, type Feature, type Tool, type Hud, type Overlay, type NotePage, type GuardianItem } from './registry';
 export { ui, tapSound } from './ui';
-export { useGame, useUi, useRegistry, Icon, PandaFace, faceCanvas, Button, Window, Tray, Follow } from './parts';
+export { useGame, useUi, useRegistry, Icon, PandaFace, faceCanvas, Button, Window, Typing, Tray, Follow } from './parts';
 export { josa } from './josa';
 export { game, dateKey } from '../game/game';
 export { bus, type GameEvents } from '../game/events';

@@ -50,7 +50,7 @@ registerFeature({
 - **하늘빛**: `world.setTime('day' | 'dusk' | 'night', 초)`. 밤이면 판다들이 알아서 더 잔다.
 - **축하·선물 장면**: `const back = ui.hush()`로 도구 줄을 숨기고 `ui.scene((close) => <…/>)`. 끝나면 `back()`. `milestone`은 새 하루가 열릴 때 나오므로 모아 두었다가 `greeted`가 오면 보여 준다.
 - **하루가 넘어가는 순간**(선물, 잠자리, 밤의 일기): 창을 보거나 자리를 고르거나 손이 닿아 있으면 기다리고, 열린 쟁반은 접는다(`day/flow.ts`의 `turn`). 축하할 일이 있는 날은 장면이 끝날 때까지 도구 줄이 나오지 않는다.
-- **할 일의 준비**: `dayTasks`(`{ day, tasks }`)를 들으면 지금 남은 부탁을 알 수 있다. 아침마다, 그리고 새 부탁이 올 때마다(`CLOCK.wishes`) 온다. `tasks`는 부탁의 종류 이름(`day/rules.ts`의 `What`)이다. 그 일에 필요한 것이 마을에 없으면 곧바로 놓는다(예: `clean`이면 치울 것 하나).
+- **할 일의 준비**: `dayTasks`(`{ day, tasks }`)를 들으면 지금 남은 부탁을 알 수 있다. 아침마다, 그리고 새 부탁이 올 때마다(`CLOCK.wishes`의 시각, 또는 다 들어주고 `CLOCK.soon`초 뒤) 온다. `tasks`는 부탁의 종류 이름(`day/rules.ts`의 `What`)이다. 그 일에 필요한 것이 마을에 없으면 곧바로 놓는다(예: `clean`이면 치울 것 하나).
 - **판다의 부탁**: 새 종류는 `day/rules.ts`의 `What`·`KINDS`·`factsOf`, `day/wishes.ts`의 `able`·`wants`, `day/words.ts`의 `wishText`에 더한다. 부탁한 먹이와 놀이기구는 `wantedFood`·`wantedRide`로 알린다. 다음 날로 넘기려면 `bus.emit('skipDay', {})`.
 - **기능끼리**: `bus`로만. 새 사건은 자기 파일에서 `declare module '../../game/events' { interface GameEvents { … } }`.
 - **소리**: `bus.emit('sfx', { name })`으로 부탁만 한다. 이름은 `sound/recipes.ts`에 있고, 먹는 소리는 `bite-`·`chew-`·`nibble-`·`swallow-` 뒤에 먹이 이름을 붙인다(`chew-apple`). 귀 없이 살피려면 `node tools/sound.cjs`. 소리 기능이 듣고 `game.state.sound`를 지킨다.

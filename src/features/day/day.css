@@ -53,3 +53,7 @@
 
 @media (max-height: 480px) { .day-slot:not(.who) .btn { width: 50px; height: 50px; } .day-page { width: min(620px, 80vw); display: grid; grid-template-columns: 40% 1fr; column-gap: 14px; padding: 10px 14px; gap: 6px 14px; } .day-page header { grid-column: 1 / -1; } .day-page .day-photo { grid-row: 2 / 4; } .day-cells i { font-size: 17px; } .day-open { gap: 8px; } .day-open .btn.wide { min-height: 50px; padding: 4px 28px; } .day-title { top: calc(var(--t) + 8px); padding: 8px 22px; } .day-card-hint { top: calc(var(--t) + 70px); display: flex; align-items: center; gap: 12px; } }
 @media (prefers-reduced-motion: reduce) { .day-confetti { display: none; } .thud-1, .thud-2, .thud-3, .thud-4, .day-slot.now .btn, .btn.wide.day-dawn { animation: none; } .day-sky .sun { transition: none; } .day-open { animation: none; } }
+
+.btn.day-free { min-height: 56px; max-width: min(400px, 100%); padding: 4px 18px 4px 8px; gap: 8px; border-radius: 30px; background: #fff3d6; border-color: #efc27c; font-size: 18px; line-height: 1.25; text-align: left; animation: rise 0.5s; } .day-free span { text-wrap: balance; }
+.day-skip { position: absolute; left: 50%; bottom: calc(var(--b) + 18px); translate: -50% 0; padding: 7px 20px; border-radius: 22px; background: rgba(255, 253, 246, 0.86); color: var(--soft); font-size: 18px; white-space: nowrap; animation: fade 0.5s 1.2s both; }
+@media (max-height: 480px) { .btn.day-free { min-height: 52px; font-size: 16px; max-width: 300px; } }
