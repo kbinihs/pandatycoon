@@ -25,7 +25,8 @@ const say = (t) => `${t.who.length > 1 ? '모두' : t.by ? WHO[t.by] + (t.who.le
       if (q) return q; const f = page.locator('.finder .btn'); if (i % 4 === 3 && (await f.count())) await f.first().click().catch(() => {}); await sleep(500);
     } return null;
   };
-  const rub = async (q, n = 26) => { const r = Math.max(16, q.r * 0.5); await m.move(q.x, q.y); await m.down(); for (let i = 0; i < n; i++) { await m.move(q.x + Math.sin(i * 1.1) * r, q.y + Math.cos(i * 0.7) * r * 0.3, { steps: 3 }); await sleep(18); } await m.up(); };
+  /** 1초에 두 번 반 왕복. 답을 기다리지 않고 제때 보낸다: 기다리면 느린 화면에서 첫 움직임이 늦어 길게 누르기(안기)가 된다 */
+  const rub = async (q, n = 26) => { const r = Math.max(16, q.r * 0.5), list = []; await m.move(q.x, q.y); const t0 = Date.now(); list.push(m.down()); for (let t = 0; t < n * 0.08; t = (Date.now() - t0) / 1000) { list.push(m.move(q.x + Math.sin(t * 15.7) * r, q.y + Math.sin(t * 9) * r * 0.3)); await sleep(16); } list.push(m.up()); await Promise.all(list); };
   /** 도장을 누르면 그 판다 쪽으로 화면이 간다. 통통 튀는 버튼이라 자리를 눌러 준다 */
   const stamp = async (i) => { const b = await page.locator('.day-slot .btn').nth(i).boundingBox(); if (!b) return; await m.click(b.x + b.width / 2, b.y + b.height / 2); await sleep(1500); };
   const pickToy = async (label) => { await tool('놀이'); await click(`.btn.toy[aria-label="${label}"]`, label); await sleep(300); }, care = async (label) => { await tool('돌봄'); await click(`.tray .btn.care:has(span:text-is("${label}"))`, label); await sleep(label === '체중계' ? 900 : 300); };
