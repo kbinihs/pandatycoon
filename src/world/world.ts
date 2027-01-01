@@ -145,9 +145,11 @@ export class World {
     const half = c.viewW / 2 + 170; for (const a of this.actors) if (!a.hidden && !a.carrier && Math.abs(a.x - c.x) < half) list.push({ y: a.sortY ?? a.y, draw: () => a.draw(g) });
     list.sort((a, b) => a.y - b.y); for (const d of list) d.draw();
     this.scene.drawFront(g); this.run('over'); this.scene.drawLight(g, this.light, (x, y) => !this.actorAt(x, y), { ...c.toWorld(c.moon.x, c.moon.y), r: c.moon.r / c.zoom }); this.fx.draw(g);
-    for (const a of this.actors) if (a.bubble && !a.hidden && !a.carrier) { const b = a.bubble, h = a.head, top = a.headTop.y, q = (b.spot ??= this.bubbleSpot(a)), d = q.right ? 1 : -1; b.draw(g, h.x + d * (16 + q.side * h.r * 0.78), Math.max(top - 2 + q.side * h.r * 0.5, c.y - (c.h / 2 - 110) / c.zoom + 62), 0.85, q.right); }
+    for (const a of this.actors) if (a.bubble && !a.hidden && !a.carrier) { const q = this.bubbleAt(a)!; a.bubble.draw(g, q.x, q.y, 0.85, q.right); }
     g.setTransform(c.dpr, 0, 0, c.dpr, 0, 0); this.run('screen');
   }
+  /** 말풍선 꼬리 끝의 자리와 뻗는 쪽. 떠 있지 않으면 null */
+  bubbleAt(a: Actor) { const b = a.bubble, c = this.camera; if (!b) return null; const h = a.head, q = (b.spot ??= this.bubbleSpot(a)), d = q.right ? 1 : -1; return { x: h.x + d * (16 + q.side * h.r * 0.78), y: Math.max(a.headTop.y - 2 + q.side * h.r * 0.5, c.y - (c.h / 2 - 110) / c.zoom + 62), right: q.right }; }
   /** 말풍선이 다른 판다의 얼굴을 가리지 않는 쪽: 머리 위 오른쪽·왼쪽, 귀 옆 오른쪽·왼쪽 */
   private bubbleSpot(a: Actor) {
     const h = a.head, c = this.camera, half = c.viewW / 2; let best = { right: true, side: 0 }, top = 1e9;

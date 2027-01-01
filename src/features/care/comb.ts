@@ -1,5 +1,5 @@
 // comb.ts — 빗질. 문지르거나 톡톡 누르면 조금씩 보송해지고, 다 빗으면 털이 몽실몽실 부푼다.
-import { bus, CARE, clamp, josa, ui, type Actor, type Ctx, type PandaId, type Touch, type World } from '../../kit';
+import { bus, CARE, clamp, HAND, josa, ui, type Actor, type Ctx, type PandaId, type Touch, type World } from '../../kit';
 import { bake, ellipse, furry, resample } from '../../panda/paint';
 import type { Panda } from '../../panda/panda';
 import { drawCombTool } from './art';
@@ -11,8 +11,8 @@ export class Combing {
   private coat(a: Actor) { let c = this.coats.get(a.id); if (!c) this.coats.set(a.id, (c = { n: 0, left: 0, k: 0, spark: 0, body: null })); return c; }
   down(a: Actor, t: Touch) { this.a = a; this.lx = t.sx; this.ly = t.sy; this.px = 0; this.rub = false; a.panda.perk(); if (!a.asleep) { a.attend(2.2); a.lookAt(t.x, t.y, 1); } this.at = { x: t.x, y: t.y, t: 0.7, swing: 0 }; }
   move(t: Touch) {
-    const a = this.a; if (!a) return; const dx = t.sx - this.lx, dy = t.sy - this.ly, d = Math.min(60, Math.hypot(dx, dy)); this.lx = t.sx; this.ly = t.sy; if (t.moved > 10) this.rub = true; const old = this.at; this.at = { x: t.x, y: t.y, t: 0.5, swing: clamp((old?.swing ?? 0) * 0.8 + dx * 0.012, -0.5, 0.5) }; if (!this.rub || !a.hit(t.x, t.y, 34)) return;
-    const h = a.head; a.panda.stroke(clamp((t.x - h.x) / (90 * a.k), -1, 1), clamp((t.y - h.y) / (90 * a.k), -1, 1), a.id === 'hu'); a.attend(2); this.px += d; if (this.px > CARE.combPx) { this.px = 0; this.stroke(a, t.x, t.y); }
+    const a = this.a; if (!a) return; const dx = t.sx - this.lx; if (t.moved > 10) this.rub = true; const old = this.at; this.at = { x: t.x, y: t.y, t: 0.5, swing: clamp((old?.swing ?? 0) * 0.8 + dx * 0.012, -0.5, 0.5) }; let d = 0; for (const p of t.path) { if (a.hit(p.x, p.y, 34)) d += Math.min(HAND.rubStep, Math.hypot(p.sx - this.lx, p.sy - this.ly)); this.lx = p.sx; this.ly = p.sy; } if (!this.rub || !d) return; // 느린 화면에서는 여러 움직임이 한 번에 온다
+    const h = a.head; a.panda.stroke(clamp((t.x - h.x) / (90 * a.k), -1, 1), clamp((t.y - h.y) / (90 * a.k), -1, 1), a.id === 'hu'); a.attend(2); this.px += d; while (this.px > CARE.combPx) { this.px -= CARE.combPx; this.stroke(a, t.x, t.y); }
   }
   up() { const a = this.a; if (a && !this.rub && this.at) { this.at.t = 0.7; this.stroke(a, this.at.x, this.at.y); a.panda.stroke(0.3, 0.1); } this.a = null; }
   /** 빗질 한 번. 갈수록 표정이 풀린다 */

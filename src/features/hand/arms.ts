@@ -48,6 +48,11 @@ export function drawArm(g: Ctx, bones: Bone[], hand: number, side: -1 | 1, k: nu
   g.restore(); g.strokeStyle = 'rgba(112,88,80,.42)'; g.lineWidth = 1.3 * k; g.lineJoin = 'round'; for (const f of [1, -1] as const) { g.beginPath(); edge(g, f, true); g.stroke(); }
   g.save(); g.translate(wx, wy); g.rotate(Math.atan2(wy - vy, wx - vx)); g.scale(k, k); prop(g, 'cuff', 0, 0, 1, 0, q); g.restore(); g.restore();
 }
+/** 손이 점들(눈무늬)에 닿지 않게 하려면 (ux, uy) 쪽으로 얼마나 물러나야 하는지. (x, y)는 손바닥 가운데, side: 오른손 1. 손 모양은 손목에서 손끝까지의 둥근 막대와 아래로 처진 엄지 */
+export function backOff(x: number, y: number, rot: number, k: number, side: -1 | 1, ux: number, uy: number, points: { x: number; y: number }[], gap: number): number {
+  const c = Math.cos(rot), s = Math.sin(rot), near = (o: number) => points.some((p) => { const dx = (p.x - x - ux * o) * -side, dy = p.y - y - uy * o, u = (dx * c + dy * s) / k + 46, v = (-dx * s + dy * c) / k; return Math.hypot(u - Math.max(0, Math.min(58, u)), v) < 35 + gap / k || Math.hypot(u - 50, v - 32) < 21 + gap / k; });
+  if (!points.length || !near(0)) return 0; let o = 0; while (o < 160 * k && near(o)) o += 2; return o;
+}
 /** 마을에서 쓰다듬는 손. 소매가 손목 뒤로 스르르 사라져 잘린 끝이 없다. (x, y)는 손바닥 가운데, side 1이면 오른쪽에서, -1이면 왼쪽에서 들어온다. rot이 +면 손목이 위로 들린다 */
 export function strokingHand(g: Ctx, x: number, y: number, rot: number, k: number, side: -1 | 1, alpha: number, res = 2) {
   const c = sheet('soft', -200, 100, 100, res, (q) => { prop(q, 'pat', 0, 0, 1, 0, res); prop(q, 'softsleeve', 0, 0, 1, 0, res); const v = q.createLinearGradient(-40, 0, -185, 0); v.addColorStop(0, '#000'); v.addColorStop(0.3, 'rgba(0,0,0,.84)'); v.addColorStop(0.7, 'rgba(0,0,0,.3)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.globalCompositeOperation = 'destination-in'; q.fillStyle = v; q.fillRect(-200, -100, 300, 200); });

@@ -220,6 +220,12 @@ export class Panda {
     const k = this.scale, h = this.last?.places.find((p) => p.slot === 'head'); if (!h) return { x: (this.newborn ? 52 * (this.nowDir > 0 ? 1 : -1) : 0) * k, y: (this.newborn ? -44 : this.parts.m.headY) * k, r: (this.newborn ? 50 : 100) * k };
     return { x: h.x * k, y: (h.y - this.B.y) * k - this.hop, r: 100 * k };
   }
+  /** 눈무늬 둘레의 점들(발밑 기준, 배율 1). 고개와 몸의 기울기까지 셈한다. side: 화면 왼쪽 눈 -1, 오른쪽 눈 1 */
+  eyePatch(side: -1 | 1): { x: number; y: number }[] {
+    const h = this.last?.places.find((p) => p.slot === 'head'); if (!h?.head || h.head.back) return []; const p = this.parts.m, d = this.dna, V = this.Ev, S = this.S, B = this.B, k = this.scale, yw = clamp(V.yaw + S.yaw.v + h.head.yaw, -1.2, 1.2), pt = clamp(V.pitch + S.pitch.v + h.head.pitch, -1, 1.45);
+    const w = this.parts.patchSize, a = h.rot + ((V.tilt + S.tilt.v) * PI) / 180, lean = B.lean + S.lean.v, j = B.sq + clamp(S.jelly.v, -0.12, 0.12), turn = (x: number, y: number, r: number) => [x * cos(r) - y * sin(r), x * sin(r) + y * cos(r)];
+    return Array.from({ length: 16 }, (_, i) => { const u = (i / 16) * 2 * PI, [ex, ey] = turn(cos(u) * (w.rx * 1.07 + 3), sin(u) * ((sin(u) < 0 ? w.up : w.dn) * 1.06 + 3), -w.rot), hx = (side * (p.eyeX * (1 + 0.05 * d.faceWide) * (1 - 0.08 * side * yw) + ex) + yw * 15) / h.head!.sq, hy = (p.eyeY + pt * 9 + ey) * h.head!.sq, [x, y] = turn(hx * h.sx, hy * h.sy, a), [bx, by] = turn((h.x + x) * (1 + j * 0.6), (h.y + y) * (1 - j), lean); return { x: (bx + B.x) * k, y: (by - B.y) * k - this.hop }; });
+  }
   /** 누웠을 때 배의 꼭대기(발밑 기준, 배율 1)와 몸통 반길이 */
   belly(): { x: number; y: number; r: number } { const k = this.scale, p = this.parts.m, L = p.bodyH * 0.57, T = p.bodyW * 0.66; return { x: -this.nowDir * L * 0.2 * k, y: -(T * 1.9 + this.breath(0.4) * T * 0.045) * k, r: L * k }; }
   /** 몸통 상자(발밑 기준, 배율 1) */

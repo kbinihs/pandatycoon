@@ -59,11 +59,12 @@ export class Parts {
     });
   }
   earBack(s: number) { return this.get('earb' + s, () => { const R = this.m.earR; return bake({ shapes: [this.fur(spline(ellipse(0, 0, R * 0.96, R * 0.96)), 3, null, 7 + s)], base: this.C.ink, res: this.res, vol: 0.9, seed: this.dna.seed + 4 + s }); }); }
+  /** 눈무늬의 반너비, 위아래 길이, 기울기 */
+  get patchSize() { const p = this.m, d = this.dna, k = d.patchSize, sh = d.patchShape, young = clamp(2 - this.age); return { rx: p.patchW * k * (1.06 - 0.12 * sh), up: p.patchL * k * 0.66, dn: p.patchL * k * (0.72 + 0.52 * sh * (1 - 0.35 * young)), rot: d.patchTilt * PI / 180 }; }
   /** 눈무늬. 한쪽만 굽고 반대쪽은 거울상 → 좌우 농도가 항상 같다 */
   patch() {
     return this.get('patch', () => {
-      const p = this.m, d = this.dna, k = d.patchSize, sh = d.patchShape, C = this.C, young = clamp(2 - this.age);
-      const f = { rx: p.patchW * k * (1.06 - 0.12 * sh), up: p.patchL * k * 0.66, dn: p.patchL * k * (0.72 + 0.52 * sh * (1 - 0.35 * young)), rot: d.patchTilt * PI / 180 };
+      const sh = this.dna.patchShape, C = this.C, f = this.patchSize;
       const tip = lerp(0.86, 0.66, sh), pts: Pt[] = [[0, -f.up], [f.rx * 0.74, -f.up * 0.66], [f.rx, 0], [f.rx * (0.98 - 0.12 * sh), f.dn * 0.55], [f.rx * tip * 0.62, f.dn * 0.93], [0, f.dn], [-f.rx * tip * 0.72, f.dn * 0.86], [-f.rx * 0.95, f.dn * 0.42], [-f.rx * 0.98, -f.up * 0.1], [-f.rx * 0.7, -f.up * 0.72]];
       const c = cos(-f.rot), n = sin(-f.rot), poly = spline(pts.map(([x, y]): Pt => [x * c - y * n, x * n + y * c]));
       return bake({ shapes: [this.fur(poly.map((q): Pt => [q[0] * 1.07, q[1] * 1.06]), 3, null, 10)], base: C.ink, res: this.res, vol: 0.2, wash: 0.7, feather: 3, seed: this.dna.seed + 6, strokeLen: 7, tone: (g) => puff(g, 0, 2, f.rx * 0.9, f.up, [255, 255, 255], 0.16) });
