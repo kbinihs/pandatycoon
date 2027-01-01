@@ -15,10 +15,12 @@ function HugLayer() {
   if (!a || a.carrier) return null; const c = ui.world.camera, at = () => (a.hidden ? null : { x: a.x, y: Math.min(a.y - a.lift + 74 / c.zoom, c.toWorld(0, c.h - c.bar - 36).y) }); // 발밑에 떠야 얼굴을 가리지 않는다
   return <Follow key={a.id} at={at} margin={Math.min(156, c.w / 2)} floor={60}><div class="pair"><Button class="hug" onTap={() => hand!.pet(a)}><Icon id="hand" size={42} />쓰다듬기</Button><Button class="hug" onTap={() => start(a)}><Icon id="hug" size={42} />안아 주기</Button></div></Follow>;
 }
+/** 쓰다듬기·안아 주기 버튼이 떠 있거나 안고 있는 동안에는 찾기 버튼이 비켜 있다 */
+function FindLayer() { useHand(); return <Finder away={!!hand?.chosen || !!hug?.actor} />; }
 function start(a: Actor) { hand?.choose(null); hug?.start(a); }
 
 registerFeature({
   id: 'hand',
   setup(w: World) { hug = new Hug(w, changed); hand = new HandTouch(w, start, (a) => hug!.prepare(a), changed); new Chase(w); },
-  overlays: [{ id: 'hug', view: HugLayer }, { id: 'finder', view: Finder }],
+  overlays: [{ id: 'hug', view: HugLayer }, { id: 'finder', view: FindLayer }],
 });

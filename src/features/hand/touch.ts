@@ -30,8 +30,8 @@ export class HandTouch {
   }
   private meter(a: Actor) { let m = this.meters.get(a.id); if (!m) this.meters.set(a.id, (m = new StrokeMeter())); return m; }
   private move(t: Touch) {
-    const a = this.a; if (!a) return; this.at = t; if (!this.rub && t.moved < HAND.rubStart) return; const d = Math.hypot(t.sx - this.lx, t.sy - this.ly); this.lx = t.sx; this.ly = t.sy; this.rub = true;
-    const zone = a.hit(t.x, t.y, 40) ?? null; if (!zone) return; this.rubAt(a, zone, t.x, t.y, Math.min(d, 60), true);
+    const a = this.a; if (!a) return; this.at = t; if (!this.rub && t.moved < HAND.rubStart) return; this.rub = true;
+    for (const p of t.path) { const d = Math.hypot(p.sx - this.lx, p.sy - this.ly); this.lx = p.sx; this.ly = p.sy; const zone = a.hit(p.x, p.y, 40); if (zone) this.rubAt(a, zone, p.x, p.y, Math.min(d, HAND.rubStep), true); }
   }
   /** 버튼으로 쓰다듬기: 손이 내려와 대신 쓰다듬는다 */
   pet(a: Actor) { if (this.w.busy || a.carrier) return; this.petting.start(a); this.w.touched(a); this.chosenT = PET.auto + HAND.hugButton; }
