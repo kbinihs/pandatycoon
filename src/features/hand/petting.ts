@@ -42,7 +42,11 @@ export class Petting {
       if (h.a.panda.reacting && h.t < 0) h.t = -PET.hintDelay; h.t += dt; if (h.t > PET.hint || h.a.hidden || h.a.carrier || this.w.busy || h.a.asleep) this.hint = null;
       else if (h.t > 0) { const sway = Math.sin(h.t * 3.6); h.a.hush(); if (h.t < dt * 2) this.aim(h.a); on = h.t < PET.hint - 0.3; this.palm = { ...pathOf(h.a, 'head', this.side, 0.5 + sway * this.side * 0.62, this.size), rot: 0.26 }; h.a.attend(0.4); h.a.panda.stroke(sway * 0.45, -0.7); if (h.t < dt * 2) h.a.express('cheery', PET.hint); }
     }
-    this.show += ((on ? 1 : 0) - this.show) * (1 - Math.exp(-dt * 10));
+    if (on) this.clearAir(); this.show += ((on ? 1 : 0) - this.show) * (1 - Math.exp(-dt * 10));
+  }
+  /** 손과 소매가 지나는 자리에 뜬 이웃 판다의 말풍선은 거둔다 */
+  private clearAir() {
+    const { x, y, rot } = this.palm, k = this.size, s = this.side, bx = s * Math.cos(rot) * 190 * k, by = -Math.sin(rot) * 190 * k, x0 = x - s * 46 * k; for (const o of this.w.actors) { if (o.hidden || o.carrier) continue; const q = this.w.bubbleAt(o); if (!q) continue; const cx = q.x + (q.right ? 26 : -26) - x0, cy = q.y - 34 - y, u = clamp((cx * bx + cy * by) / (bx * bx + by * by)); if (Math.hypot(cx - bx * u, cy - by * u) < 32 + 44 * k) o.hush(); }
   }
   draw(g: Ctx) {
     const e = this.show; if (e < 0.03) return; const k = this.size, live = !!this.a, { x, y, rot } = this.palm;

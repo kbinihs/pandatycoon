@@ -36,7 +36,7 @@ h1, h2, p, ul, ol { margin: 0; padding: 0; font-weight: 400; } ul, ol { list-sty
 @keyframes pop { from { opacity: 0; scale: 0.4; } }
 .hint { position: absolute; left: 0; right: 0; top: calc(var(--t) + 24px); text-align: center; font-size: 25px; text-shadow: 0 0 10px #fffdf6, 0 0 4px #fffdf6; animation: rise 0.4s; }
 .btn.bottom { position: absolute; left: 50%; bottom: calc(var(--b) + 22px); translate: -50% 0; animation: rise 0.4s; }
-@media (max-height: 480px) { .hint { top: calc(var(--t) + 6px); } .btn.bottom { left: auto; right: calc(var(--r) + 24px); translate: none; } } /* 아이폰 가로는 낮아서 가운데에 두면 안은 손과 겹친다 */
+@media (max-height: 480px) { .hint { top: calc(var(--t) + 6px); } .btn.bottom { left: calc(var(--l) + 16px); bottom: calc(var(--b) + 104px); translate: none; } } /* 아이폰 가로는 낮아서 아래쪽은 온통 안은 팔이다. 왼팔이 지나는 길보다 위, 판다 왼쪽의 빈 곳에 세운다 */
 .toast { position: absolute; left: 50%; top: calc(var(--t) + 76px); translate: -50% 0; max-width: calc(100% - 32px); width: max-content; padding: 12px 24px; border-radius: 26px; background: rgba(255, 253, 246, 0.96); border: 2px solid var(--line); font-size: 20px; text-align: center; animation: rise 0.3s; z-index: 5; }
 
 .shade, .full, .scene { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: calc(var(--t) + 12px) calc(var(--r) + 12px) calc(var(--b) + 12px) calc(var(--l) + 12px); } .shade { background: rgba(92, 74, 66, 0.28); animation: fade 0.2s; z-index: 6; } .full { z-index: 8; }
