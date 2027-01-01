@@ -2,7 +2,7 @@
 import { bus, clamp, HAND, lerp, prop, smooth, ui, type Actor, type Ctx, type Touch, type World } from '../../kit';
 import type { Panda } from '../../panda/panda';
 import type { Parts } from '../../panda/parts';
-import { drawArm, mixBones, reachBones, restBones } from './arms';
+import { drawArm, mixBones, reachBones, restBones, sideBones, swingBones } from './arms';
 import { petResponse, petSpot } from './touch';
 import { StrokeMeter } from './stroke';
 
@@ -90,10 +90,10 @@ export class Hug {
     const m = a.panda.parts.m, s = a.panda.scale * k, W = Math.min(w, 760), small = a.age < 2, thick = clamp(Math.min(W / 390, (h / 844) * 1.2), 0.6, 1.75) * 0.86, rise = (1 - e) * h * 0.45, breath = Math.sin(this.t * 1.6) * 3;
     // 왼팔은 엉덩이를 받치고 오른팔은 옆구리를 감싼다. 만질 때는 가까운 쪽 팔이 그대로 뻗어 온다
     const [lx, ly, lr, rx, ry, rr] = a.newborn ? [-0.3 * m.bodyW * s - 40 * thick, 30 * s, 0.02, 74 * s, 34 * s, 0.05] : small ? [-m.bodyW * 0.5 * s, -m.bodyH * 0.02 * s, -0.06, m.bodyW * 0.62 * s, -m.bodyH * 0.13 * s, 0.06] : [-m.bodyW * 0.74 * s, -m.bodyH * 0.16 * s, 0.3, m.bodyW * 0.76 * s, -m.bodyH * 0.22 * s, 0.34];
-    const edge = w * 0.5 - 24 * thick, H = this.hand, q = smooth(0, 1, H.q), lift = breath + rise;
+    const edge = w * 0.5 - 24 * thick, H = this.hand, q = smooth(0, 1, H.q), lift = breath + rise, /* 넓은 화면에서는 아래가 아니라 가까운 옆 가장자리에서 팔이 들어온다 */ wideView = w > h;
     for (const side of [-1, 1] as const) {
       const me = side === H.side ? q : 0, rest = side < 0 ? restBones(Math.max(lx, -edge), ly + lift, lr, thick) : restBones(-Math.min(rx, edge), ry + lift, rr, thick), turn = side < 0 ? lr - 0.12 : rr - 0.1; if (me < 0.01) { drawArm(g, rest, turn, side, thick, 1, thick * dpr); continue; }
-      const p = this.seat(a, k, thick), size = thick * (a.newborn ? 0.8 : 1), rot = p.rot, wx = -side * p.x - Math.cos(rot) * 46 * size, wy = p.y - Math.sin(rot) * 46 * size, out = reachBones(-Math.min(w * 0.5 + 150 * thick, 500 * thick), h - y + 110 * thick, wx, wy, rot, size); drawArm(g, mixBones(rest, out, me), lerp(turn, rot, me), side, lerp(thick, size, me), Math.cos(smooth(0.15, 0.75, me) * Math.PI), thick * dpr); // 손목을 돌려 손등이 보이게 얹는다
+      const p = this.seat(a, k, thick), size = thick * (a.newborn ? 0.8 : 1), rot = wideView ? clamp(p.rot, -0.3, 0.06) : p.rot, wx = -side * p.x - Math.cos(rot) * 46 * size, wy = p.y - Math.sin(rot) * 46 * size, bones = wideView ? swingBones(rest, sideBones(-w * 0.5 - 90 * thick, Math.min(wy + (a.newborn ? 0.02 : 0.1 + Math.max(0, -rot) * 0.4) * (w * 0.5 + wx), h - y - (h < 480 ? 130 : 92) - 66 * size /* 내려 주기 버튼보다 위 */), wx, wy, size), me, -w * 0.5 - 250 * thick, h - y + 200 * thick) : mixBones(rest, reachBones(-Math.min(w * 0.5 + 150 * thick, 500 * thick), h - y + 110 * thick, wx, wy, rot, size), me); drawArm(g, bones, lerp(turn, rot, me), side, lerp(thick, size, me), Math.cos(smooth(0.15, 0.75, me) * Math.PI), thick * dpr); // 손목을 돌려 손등이 보이게 얹는다
     }
   }
   /** 만지는 손의 손바닥 자리(판다 기준 화면 px)와 손끝이 가리키는 쪽. 정수리에서 볼 옆을 지나 배까지 머리 둘레를 따라가므로 눈·코·입을 지나지 않는다 */
