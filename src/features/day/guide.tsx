@@ -24,7 +24,7 @@ function aim(q: Wish): Aim | null {
   const inTray = tool && trayButton(q); if (inTray && inTray.getAttribute('aria-pressed') !== 'true' && !inTray.classList.contains('on')) return middle(inTray);
   if (q.what === 'hug' || q.what === 'lull') { const b = [...document.querySelectorAll('.btn.hug')].find((o) => o.textContent?.includes('안아')); if (b) return middle(b); }
   if (q.what === 'clean') { const m = w.entities.filter((e) => e.kind === 'mess' && !e.gone && w.camera.sees(e.x, 44) && !w.actorAt(e.x, e.y - 14))[0]; if (!m) return null; const p = w.camera.toScreen(m.x, m.y - 18); return { ...p, how: 'tap' }; }
-  const a = pandaFor(q, w); if (!a) return null; const h = a.head, p = w.camera.toScreen(h.x, h.y + h.r * (q.what === 'pet' ? -0.7 : 0.35)); return { ...p, how: RUB.includes(q.what) ? 'rub' : 'tap' };
+  const a = pandaFor(q, w); if (!a) return null; const h = a.head, p = w.camera.toScreen(h.x, h.y + h.r * (RUB.includes(q.what) ? -0.8 : 0.35)); return { ...p, how: RUB.includes(q.what) ? 'rub' : 'tap' };
 }
 function Hand({ at, id: key }: { /** 지금 가리킬 곳 */ at(): Aim | null; id: string }) {
   const ref = useRef<HTMLDivElement>(null);
