@@ -5,22 +5,22 @@ import { live, changed, save, useLive } from './store';
 import { clockOf, daysToNews, newsSoon, nextText, nowText, sunAt, type Clock } from './time';
 
 const W = 84, H = 46, spot = (at: number) => ({ x: 9 + at * (W - 18), y: 37 - Math.sin(Math.PI * at) * 25 });
-/** 하늘 그림. 해가 시각을 따라 하늘을 건넌다. 점은 새 부탁이 오는 시각이다 */
-function Sky({ clock }: { clock: Clock }) {
+/** 하늘 그림. 해가 시각을 따라 하늘을 건넌다. 점은 새 부탁이 오는 시각이고, 이미 온 것은 색이 찬다 */
+function Sky({ clock, wave }: { clock: Clock; wave: number }) {
   const { x, y } = spot(clock.at), h = clock.sky, night = h === 'night';
   return <svg class={`day-sky ${h}`} viewBox={`0 0 ${W} ${H}`} aria-hidden>
     <rect class="air" width={W} height={H} />
     {night ? <><path d="M46 9a12 12 0 1 0 9 19 10 10 0 0 1-9-19z" fill="#fce9a8" />{[[14, 14, 1.7], [26, 8, 1.2], [70, 12, 1.8], [62, 26, 1.2], [20, 28, 1.3]].map(([a, b, r]) => <circle key={a} cx={a} cy={b} r={r} fill="#fff6cf" />)}</> : <>
       <path d={`M${Array.from({ length: 21 }, (_, i) => { const p = spot(i / 20); return `${p.x.toFixed(1)} ${p.y.toFixed(1)}`; }).join('L')}`} fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.6" stroke-dasharray="1.5 3.2" stroke-linecap="round" />
-      {CLOCK.wishes.slice(1).map((w) => { const at = sunAt(w), p = spot(at); return <circle key={w} cx={p.x} cy={p.y} r="3.1" fill={at <= clock.at ? '#ee8d6c' : '#fffdf6'} stroke="rgba(150,110,90,.45)" stroke-width="1" />; })}
+      {CLOCK.wishes.slice(1).map((w) => { const at = sunAt(w), p = spot(at); return <circle key={w} cx={p.x} cy={p.y} r="3.1" fill={w <= wave || at <= clock.at ? '#ee8d6c' : '#fffdf6'} stroke="rgba(150,110,90,.45)" stroke-width="1" />; })}
       <g class="sun" style={{ transform: `translate(${x}px, ${y}px)` }}><circle r="10.5" fill="rgba(255,238,170,.55)" /><circle r="7.2" fill={h === 'evening' ? '#f5855a' : '#ffc83e'} stroke="#fff6d8" stroke-width="1.4" /></g></>}
     <path class="hill" d={`M0 ${H}V39Q16 30 34 38T${W} 35V${H}z`} />
   </svg>;
 }
 const useNow = () => { useGame(); useLive(); const s = save.get(); return { s, clock: clockOf(s.hour, s.phase), now: nowText(s.hour, s.phase) }; };
 export function ClockButton() {
-  const { clock, now } = useNow(), day = game.day; if (!day) return null;
-  return <Button class={`day-clock ${clock.sky}`} aria-label={`${day}일째 ${now}, 하루 보기`} onTap={() => { live.card = !live.card; live.hint = null; changed(); }}><Sky clock={clock} /><b>{day}<small>일째</small><i>{now}</i></b></Button>;
+  const { s, clock, now } = useNow(), day = game.day; if (!day) return null;
+  return <Button class={`day-clock ${clock.sky}`} aria-label={`${day}일째 ${now}, 하루 보기`} onTap={() => { live.card = !live.card; live.hint = null; changed(); }}><Sky clock={clock} wave={s.wave} /><b>{day}<small>일째</small><i>{now}</i></b></Button>;
 }
 
 // ---------- 하루의 빠르기 ----------
@@ -40,8 +40,8 @@ export function DayCard({ flow }: { flow: Flow }) {
   const { s, clock, now } = useNow(), u = useUi(), left = daysToNews(game.day); if (!live.card || u.quiet) return null; const close = () => { live.card = false; changed(); };
   return <div class="shade day-shade" onClick={(e) => { if (e.target === e.currentTarget) close(); }}><section class="window day-now" role="dialog" aria-label="오늘 하루">
     <Button class="close" onTap={close} aria-label="닫기">✕</Button><p class="day-home">{game.state.keeper}의 판다 마을</p>
-    <div class="day-look"><Sky clock={clock} /><h2>{game.day}일째 {now}</h2></div>
-    <p class="day-next">{nextText(s.hour, s.phase, s.done.length)}</p>{left && <p class="day-soon"><Icon id="star" size={30} />{newsSoon(left)}</p>}
+    <div class="day-look"><Sky clock={clock} wave={s.wave} /><h2>{game.day}일째 {now}</h2></div>
+    <p class="day-next">{nextText(s)}</p>{left && <p class="day-soon"><Icon id="star" size={30} />{newsSoon(left)}</p>}
     {s.phase === 'night' ? <MorningButton flow={flow} /> : <Choices flow={flow} />}
   </section></div>;
 }

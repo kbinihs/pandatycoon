@@ -1,6 +1,6 @@
 // App.tsx — 앱 껍데기. 기능이 등록한 버튼·창·표시를 제자리에 놓기만 한다.
 import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
-import { Button, Icon, useGame, useRegistry, useUi, Window } from '../kit/parts';
+import { Button, Icon, Typing, useGame, useRegistry, useUi, Window } from '../kit/parts';
 import { tapSound } from '../kit/ui';
 import { game } from '../game/game';
 import { isInstalled, isIos } from './platform';
@@ -65,7 +65,7 @@ function Loading() {
 }
 function NameForm() {
   const [name, setName] = useState(game.state.keeper), ok = name.trim().length > 0;
-  return <div class="full paper"><form class="window ask" onSubmit={(e) => { e.preventDefault(); if (ok) { (document.activeElement as HTMLElement | null)?.blur(); tapSound(); village.named(name.trim().slice(0, 8)); } }}><Icon id="house" size={104} /><h2>사육사 이름을 알려 주세요</h2><NameInput value={name} onInput={setName} /><p class="preview">{ok ? `${name.trim()}의 판다 마을` : ' '}</p><button type="submit" class="btn wide" disabled={!ok}>판다 만나러 가기</button></form></div>;
+  return <Typing class="full paper"><form class="window ask" onSubmit={(e) => { e.preventDefault(); if (ok) { (document.activeElement as HTMLElement | null)?.blur(); tapSound(); village.named(name.trim().slice(0, 8)); } }}><Icon id="house" size={104} /><h2>사육사 이름을 알려 주세요</h2><NameInput value={name} onInput={setName} /><p class="preview">{ok ? `${name.trim()}의 판다 마을` : ' '}</p><button type="submit" class="btn wide" disabled={!ok}>판다 만나러 가기</button></form></Typing>;
 }
 const NameInput = ({ value, onInput }: { value: string; onInput(v: string): void }) => <input class="name" type="text" value={value} maxLength={8} placeholder="이름" autocomplete="off" autocapitalize="off" spellcheck={false} enterkeyhint="done" aria-label="사육사 이름" onInput={(e) => onInput(e.currentTarget.value)} />;
 

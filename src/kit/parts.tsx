@@ -1,6 +1,6 @@
 // parts.tsx — 기능들이 함께 쓰는 화면 조각과 훅
 import type { ComponentChildren } from 'preact';
-import { useEffect, useReducer, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useReducer, useRef } from 'preact/hooks';
 import { game } from '../game/game';
 import { ageOn } from '../game/growth';
 import type { PandaRecord } from '../game/state';
@@ -34,18 +34,18 @@ export function Icon({ id, size = 44 }: { id: string; size?: number }) {
 }
 const faces = new Map<string, HTMLCanvasElement>();
 /** 판다 얼굴 그림(한 번 그려 다시 쓴다) */
-export function faceCanvas(id: PandaId, px: number, expr: ExprName = 'cheery', rec: PandaRecord = game.panda(id)): HTMLCanvasElement {
-  const age = Math.max(1, Math.round(ageOn(rec, game.day) * 4) / 4), key = [id, rec.dna.seed, age, px, expr].join(); let c = faces.get(key);
+export function faceCanvas(id: PandaId, px: number, expr: ExprName = 'cheery', rec: PandaRecord = game.panda(id), day = game.day): HTMLCanvasElement {
+  const age = Math.max(1, Math.round(ageOn(rec, day) * 4) / 4), key = [id, rec.dna.seed, age, px, expr].join(); let c = faces.get(key);
   if (!c) {
     c = Object.assign(document.createElement('canvas'), { width: px, height: px }); const p = new Panda(rec.dna, age, px / 250 / 0.9), g = c.getContext('2d')!; p.mood = expr; p.steady = true; p.warm(1e9, ['sit']); for (let i = 0; i < 80; i++) p.update(1 / 60); p.blink = 0; p.S.yaw.v = p.S.pitch.v = p.S.tilt.v = p.S.lx.v = p.S.ly.v = 0; p.compose();
     const h = p.headPoint(), k = px / (h.r * 2.62); p.draw(g, px / 2 - h.x * k, px * 0.54 - h.y * k, k); p.parts.dispose(); faces.set(key, c);
   }
   return c;
 }
-/** rec: 지금 식구가 아닌 판다(옆 마을에 사는 판다, 지난날 그 자리에 살던 판다)의 얼굴 */
-export function PandaFace({ id, size = 64, expr, rec = game.panda(id) }: { id: PandaId; size?: number; expr?: ExprName; rec?: PandaRecord }) {
-  const ref = useRef<HTMLCanvasElement>(null), age = ageOn(rec, game.day);
-  useEffect(() => { const c = ref.current!, px = Math.round(size * DPR()); c.width = c.height = px; c.getContext('2d')!.drawImage(faceCanvas(id, px, expr, rec), 0, 0); }, [id, size, expr, age, rec.dna.seed]);
+/** rec: 지금 식구가 아닌 판다(옆 마을에 사는 판다, 지난날 그 자리에 살던 판다)의 얼굴. day: 그날의 나이로(없으면 오늘) */
+export function PandaFace({ id, size = 64, expr, rec = game.panda(id), day = game.day }: { id: PandaId; size?: number; expr?: ExprName; rec?: PandaRecord; day?: number }) {
+  const ref = useRef<HTMLCanvasElement>(null), age = ageOn(rec, day);
+  useEffect(() => { const c = ref.current!, px = Math.round(size * DPR()); c.width = c.height = px; c.getContext('2d')!.drawImage(faceCanvas(id, px, expr, rec, day), 0, 0); }, [id, size, expr, age, rec.dna.seed]);
   return <canvas ref={ref} class="face" style={{ width: `${size}px`, height: `${size}px` }} />;
 }
 /** 큰 버튼. 누르면 살짝 눌리고 소리를 부탁한다 */
@@ -55,6 +55,15 @@ export function Button({ onTap, class: cls = '', children, ...rest }: { onTap():
 /** 화면 가운데 창 */
 export function Window({ title, close, children, class: cls = '' }: { title?: string; close?(): void; children?: ComponentChildren; class?: string }) {
   return <div class="shade" onClick={(e) => { if (e.target === e.currentTarget) close?.(); }}><section class={`window ${cls}`}>{close && <Button class="close" onTap={close} aria-label="닫기">✕</Button>}{title && <h2>{title}</h2>}<div class="scroll">{children}</div></section></div>;
+}
+/**
+ * 글자를 적는 창의 바탕. 아이폰은 키보드가 올라와도 화면 크기를 그대로 두고 아래를 덮으므로, 보이는 영역(visualViewport) 안에서 위쪽에 창을 둔다.
+ * 그래도 모자라면 그림을 줄이고(tight), 더 모자라면 입력 칸과 버튼을 한 줄로 둔다(slim). 모양은 style.css 끝의 .typing
+ */
+export function Typing({ children, class: cls = '' }: { children?: ComponentChildren; class?: string }) {
+  const ref = useRef<HTMLDivElement>(null), fit = () => { const el = ref.current, v = window.visualViewport; if (!el) return; el.style.setProperty('--vt', `${v?.offsetTop ?? 0}px`); el.style.setProperty('--vb', `${v ? Math.max(0, el.offsetHeight - v.offsetTop - v.height) : 0}px`); for (const room of ['', 'tight', 'slim']) { el.dataset.room = room; const box = el.firstElementChild; if (!box || box.scrollHeight <= box.clientHeight + 1) return; } };
+  useLayoutEffect(fit); useEffect(() => { const v = window.visualViewport, on = [v, window] as const; for (const t of on) { t?.addEventListener('resize', fit); t?.addEventListener('scroll', fit); } return () => { for (const t of on) { t?.removeEventListener('resize', fit); t?.removeEventListener('scroll', fit); } }; }, []);
+  return <div ref={ref} class={`typing ${cls}`}>{children}</div>;
 }
 /** 도구 줄 위의 쟁반 */
 export const Tray = ({ children }: { children?: ComponentChildren }) => <div class="tray">{children}</div>;

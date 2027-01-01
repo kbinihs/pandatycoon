@@ -5,7 +5,8 @@ import { MorningButton } from './clock';
 import type { Flow } from './flow';
 import { toolButton } from './guide';
 import { iconOf, type Wish } from './rules';
-import { live, save, useLive } from './store';
+import { changed, live, save, useLive } from './store';
+import { finished, FREE } from './time';
 import { doneText, wishText } from './words';
 
 const nameOf = (id: PandaId) => game.panda(id).name;
@@ -17,9 +18,10 @@ function Slot({ w, flow }: { w: Wish; flow: Flow }) {
     {w.by && <PandaFace id={w.by} size={42} />}{all && <Icon id="day-all" size={38} />}<Icon id={iconOf(w)} size={w.by || all ? 34 : 40} />{all && !done && <em aria-hidden>{w.who.map((p) => <i key={p} class={w.got.includes(p) ? 'on' : ''} />)}</em>}{done && <i class="day-seal"><Icon id="day-seal" size={54} /></i>}</Button></span>;
 }
 const bounceOnce = (el: Element | null) => el?.animate([{ transform: 'none' }, { transform: 'scale(1.18) rotate(6deg)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
-/** 밤에 일기를 덮고 나면 도장이 있던 자리에 "다음 날 아침으로" 버튼이 온다 */
+/** 오늘 올 부탁을 모두 들어주면 도장 자리에 그 말이, 밤에 일기를 덮고 나면 "다음 날 아침으로" 버튼이 온다 */
 export function Stamps({ flow }: { flow: Flow }) {
   useGame(); const l = useLive(), s = save.get(); if (!s.tasks.length) return null; if (s.phase === 'night' && s.read === s.day) return <MorningButton flow={flow} class="day-dawn" />;
+  if (finished(s) && !l.gift && l.shown.size >= s.tasks.length) return <Button class="day-free" onTap={() => { live.card = true; live.hint = null; changed(); }}><Icon id="day-seal" size={44} /><span>{FREE}</span></Button>; // 누르면 빠르기를 고르는 카드
   return <div class={`day-stamps ${l.fresh ? 'thud-' + l.shown.size : ''} ${l.shown.size >= s.tasks.length ? 'all' : ''}`} role="group" aria-label="오늘의 부탁">{s.tasks.map((t) => <Slot key={s.day + t.id} w={t} flow={flow} />)}</div>;
 }
 

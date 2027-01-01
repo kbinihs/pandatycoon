@@ -1,1 +1,2 @@
 .naming .window { gap: 10px; } .naming-faces { display: flex; align-items: flex-end; justify-content: center; } .naming-faces span { opacity: 0.55; scale: 0.72; transform-origin: 50% 100%; transition: scale 0.3s cubic-bezier(0.3, 1.7, 0.5, 1), opacity 0.3s; } .naming-faces .on { opacity: 1; scale: 1.08; }
+.naming[data-room='tight'] .naming-faces { height: 126px; zoom: 0.5; }

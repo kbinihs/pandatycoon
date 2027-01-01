@@ -38,7 +38,7 @@ describe('쌍둥이 자리의 순환', () => {
   });
   it('지난 그림 일기는 그날 살던 판다의 이름과 얼굴로', () => {
     const g = until(47); g.rename('gom', '해님'); until(55, g); const say = (day: number) => diaryText({ day, deeds: [{ k: 'feed', p: 'gom', x: 'milk' }], news: [] }, (id, d) => g.nameOn(id, d)); expect([20, 45, 47, 53].map(say)).toEqual(['누누에게 우유를 주었어요', '누누에게 우유를 주었어요', '해님에게 우유를 주었어요', '해님에게 우유를 주었어요']);
-    expect(g.resident('gom', 45).dna).toEqual(g.state.alumni[0].dna); expect(g.resident('gom', 53)).toBe(g.panda('gom')); expect(g.resident('gom', 45).dna.seed).not.toBe(g.panda('gom').dna.seed); expect(g.resident('mom', 20)).toBe(g.panda('mom'));
+    const age = (id: 'gom' | 'first', day: number) => ageOn(g.resident(id, day), day); expect([age('gom', 9), age('gom', 45), age('gom', 51), age('first', 1), age('first', 25)]).toEqual([1, 3, 1, 1, 3]); expect(g.resident('gom', 45).dna).toEqual(g.state.alumni[0].dna); expect(g.resident('gom', 53)).toBe(g.panda('gom')); expect(g.resident('gom', 45).dna.seed).not.toBe(g.panda('gom').dna.seed); expect(g.resident('mom', 20)).toBe(g.panda('mom'));
   });
 });
 describe('씨앗으로 만든 아기', () => {
